@@ -62,6 +62,8 @@ set +e
     ANTHROPIC_BASE_URL="$adapter_base" \
     ANTHROPIC_AUTH_TOKEN="$local_key" \
     ANTHROPIC_MODEL=claude-code \
+    CLAUDE_CONFIG_DIR="$work/claude-config" \
+    DISABLE_TELEMETRY=1 DISABLE_ERROR_REPORTING=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
     NO_PROXY="127.0.0.1,localhost${NO_PROXY:+,$NO_PROXY}" \
     no_proxy="127.0.0.1,localhost${no_proxy:+,$no_proxy}" \
     "$claude_bin" -p "$prompt" \

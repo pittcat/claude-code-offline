@@ -80,4 +80,4 @@ use_chat_completions_url_for_anthropic_messages: true
 
 ## 代理环境注意
 
-本机曾出现 adapter `/v1/messages` 初次连接 `RemoteDisconnected`，随后通过显式 `NO_PROXY=127.0.0.1,localhost` 和健康等待后成功。根因未完全定论；工程实现必须显式处理 localhost no_proxy 和启动健康等待。
+本机曾出现 adapter `/v1/messages` 初次连接 `RemoteDisconnected`，随后通过显式 `NO_PROXY=127.0.0.1,localhost` 和健康等待后成功。工程复测确认两类独立问题：直连本机时必须显式处理 localhost no_proxy；同时若 Claude Code 继承用户目录中大量 MCP/plugin/customization，可能出现启动慢或请求未到达 adapter。产品 launcher 因此默认使用 `CLAUDE_CONFIG_DIR=$CC_OFFLINE_CONFIG_HOME` 做受控隔离，并设置 `DISABLE_TELEMETRY=1`、`DISABLE_ERROR_REPORTING=1`、`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`。

@@ -2,6 +2,9 @@
   "env": {
     "ANTHROPIC_BASE_URL": "http://127.0.0.1:4000",
     "ANTHROPIC_MODEL": "claude-code",
-    "NO_PROXY": "127.0.0.1,localhost"
+    "NO_PROXY": "127.0.0.1,localhost",
+    "DISABLE_TELEMETRY": "1",
+    "DISABLE_ERROR_REPORTING": "1",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
   }
 }

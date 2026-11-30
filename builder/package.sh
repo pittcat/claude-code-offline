@@ -39,6 +39,8 @@ cp installer/*.sh "$stage/scripts/"
 cp scripts/*.sh "$stage/scripts/"
 cp config/*.example "$stage/config/"
 cp -a LICENSES "$stage/"
+cp -a docs "$stage/"
+cp VERSION "$stage/VERSION"
 cp README.md "$stage/README.txt" 2>/dev/null || printf 'cc-offline-kit\n' >"$stage/README.txt"
 
 for name in install configure start stop restart status doctor upgrade uninstall; do

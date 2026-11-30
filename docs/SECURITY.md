@@ -17,7 +17,7 @@
 
 ## Claude Code 外联审计
 
-P0 debug 日志显示 Claude Code 可能尝试 Anthropic telemetry/metrics/registry 相关连接。第一版不能声称完全无外联。发布前应在目标内网抓包或代理审计，并按组织政策通过 DNS/代理/防火墙阻断；若发现可用环境变量禁用，应在 launcher 中显式设置并补充测试。
+P0 debug 日志显示 Claude Code 会尝试 Anthropic telemetry/metrics/registry 相关连接。launcher 和 settings 模板现在显式设置 `DISABLE_TELEMETRY=1`、`DISABLE_ERROR_REPORTING=1`、`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`；这降低但不能替代目标内网抓包/代理审计。发布前仍应按组织政策通过 DNS/代理/防火墙阻断并验证无残余外联。
 
 ## 二进制完整性
 
