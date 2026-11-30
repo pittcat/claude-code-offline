@@ -9,6 +9,10 @@ This repository builds an offline Claude Code distribution for Ubuntu x86_64 (Ub
 - `adapter/` contains the adapter configuration template, health check, and Python dependency lockfile. Sample user settings live in `config/`.
 - `tests/` holds executable checks and fixtures. See `docs/` for platform, build, deployment, and release procedures. Build outputs go to `build/` and `dist/`.
 
+## Global Claude Instructions for Bundled Tools
+
+Every bundled skill or CLI must ship with a short entry explaining when Claude should use it and how to invoke the installed entry point. Generate these instructions from the components selected for that release. On the intranet machine, installation and upgrade must synchronize the kit-owned section of the target user's global `CLAUDE.md` in the configuration directory resolved by `installer/cc.sh`. Create the file when missing, preserve user content outside the section, and keep entries aligned with the active release across reinstalls, removals, and rollback. Verify loading in a fresh `cc` session from a directory without project instructions.
+
 ## Build and Test
 
 - `make check` validates the build host and its dependencies.
