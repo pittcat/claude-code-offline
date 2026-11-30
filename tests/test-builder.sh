@@ -32,6 +32,15 @@ while IFS= read -r script; do
   check bash -n "$script"
 done < <(find builder installer adapter scripts tests -type f -name '*.sh' -print 2>/dev/null | sort)
 
+if python3 -m py_compile installer/configure_probe.py 2>/dev/null; then
+  printf 'ok: configure_probe.py compiles
+'
+else
+  printf 'FAIL: configure_probe.py does not compile
+' >&2
+  fail=1
+fi
+
 check rg -q 'CLAUDE_CODE_VERSION=' builder/pins.env
 check rg -q 'PYTHON_BUILD_STANDALONE_SHA256=' builder/pins.env
 check rg -q 'LITELLM_VERSION=' builder/pins.env

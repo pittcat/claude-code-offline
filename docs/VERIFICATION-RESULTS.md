@@ -1,3 +1,23 @@
+# 验证结果（2026-11-30，v1.2.0 交互式配置）
+
+## 发布产物
+
+- `dist/cc-offline-kit-linux-x86_64-v1.2.0.tar.gz`：SHA256 `5375b5c76574f1f4d9896dc2478fe8391f1ebbe781b65bf2ab741b07d5a39d8c`（`sha256sum -c` 通过）。
+- 解压后在包根 `bash scripts/checksum.sh verify .` 通过；`VERSION=1.2.0`；随包指引版本标记同步为 `kit 版本：1.2.0`；46 个 skills、`scripts/configure_probe.py` 齐全。
+
+## v1.2.0 变更与已通过项
+
+变更：交互式 `configure.sh` 在读取 API base 与 key 后用 `installer/configure_probe.py` 探测上游 `/models`，以编号菜单选择模型（支持直接输入自定义 id），并按探测元数据（`max_input_tokens`/`max_model_len`/`model_info` 嵌套等）建议上下文窗口；确认值写入 `settings.json` 的 `CLAUDE_CODE_MAX_CONTEXT_TOKENS`，纠正网关别名被 Claude Code 默认假设 200k 的问题。非交互模式新增 `--context-tokens`。`builder/package.sh` 现在每次打包都用当前 VERSION 重新生成随包指引（修复单独运行 package.sh 时指引版本滞留旧版的缺陷）。
+
+- `tests/test-config-menu.sh` 通过：编号选择+探测窗口接受、无元数据模型手工输入窗口、嵌套 `model_info` 元数据解析、自定义模型 id、探测失败回退手工输入、`--context-tokens` 写入、非法值拒绝，共 7 个场景。
+- 代理环境边界：本机 shell 设有 `http_proxy`，初版探测把 localhost 请求误发代理导致 `RemoteDisconnected`；已修复为 `127.0.0.1/localhost/::1` 强制直连，其他地址保留部署代理策略，并将探测异常兜底为手工输入（probe 永不崩溃配置流程）。
+- v1.2.0 回归：`tests/test-offline-install.sh`、`tests/test-bundled-tools.sh`、`tests/test-upgrade-lifecycle.sh`（1.2.0→1.3.0 升级、1.4.0 坏版本回滚后指引恢复 1.3.0）全部通过。
+
+## 未验证
+
+- 真实上游 `/models` 是否返回上下文元数据未知（内网网关实现差异）；未返回时菜单不显示窗口值，由用户手工输入，行为已按此路径验证。
+- 真机断网安装与逐个 skill 端到端调用仍沿用 v1.1.0 节的未验证声明。
+
 # 验证结果（2026-11-30，v1.1.0 随包工具增发）
 
 ## 发布产物

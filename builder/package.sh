@@ -21,6 +21,10 @@ for path in "$claude" "$python_root" "$wheelhouse" "$bundled_tools"; do
     [ -e "$path" ] || cc_die "missing build artifact: $path"
 done
 
+# Regenerate the usage guide with the version being packaged; the cached copy in
+# build artifacts may have been generated for an older VERSION.
+builder/generate-tool-guide.py "$bundled_tools/skill-index.json" "$bundled_tools/kit-global-instructions.md" "$product_version"
+
 stage_parent="build/stage"
 stage="$stage_parent/cc-offline-kit-linux-x86_64"
 rm -rf "$stage"
@@ -41,6 +45,7 @@ cp "$wheelhouse/wheelhouse-manifest.json" "$stage/runtime/wheelhouse/" 2>/dev/nu
 cp adapter/requirements-lock.txt "$stage/runtime/adapter/requirements-lock.txt"
 cp adapter/config.yaml.template adapter/launch.sh adapter/healthcheck.sh "$stage/adapter/"
 cp installer/*.sh "$stage/scripts/"
+cp installer/configure_probe.py "$stage/scripts/"
 cp scripts/*.sh "$stage/scripts/"
 cp config/*.example "$stage/config/"
 cp -a LICENSES "$stage/"

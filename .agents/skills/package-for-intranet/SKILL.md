@@ -37,7 +37,9 @@ description: 按用户给的 GitHub 仓库、release 或子目录链接和使用
 
 本项目新增、升级或移除组件后，用最终包完成安装检查，核对安装入口和全局使用指引，再同步更新仓库根目录的 `COMPONENTS.md`。记录 kit 版本、组件类型、名称、上游版本或固定 commit、来源和实际安装入口。失败的尝试不计入已安装清单。清单只在仓库维护，和相应打包变更一起提交。
 
-用户以后问“目前安装了哪些 skill 或 CLI”时，直接读取该文件，按类型列出当前项目的扩展组件及版本。旧版本的清单可从 Git 历史查询。
+`COMPONENTS.md` 是组件 inventory 的入口，但不能脱离构建事实单独采信。每次交付前以及回答“目前安装了哪些 skill 或 CLI”前，都要把它同当前 `VERSION`、`builder/pins.env`、最终包内或 stage 的 `vendor/bundled-tools/component-manifest.json` 交叉核对；若这些文件尚未生成，用 `build/bundled-tools/artifacts/component-manifest.json`。核对 kit 版本、组件数量、名称、上游版本或 commit、来源和安装入口。发现漂移时，不要凭 `COMPONENTS.md` 断言；以已验证的包内 manifest 说明实际状态，并指出清单需要同步。若本轮任务包含打包或组件变更，必须在同一变更中修正 `COMPONENTS.md` 后再交付。
+
+用户以后问“目前安装了哪些 skill 或 CLI”时，先读取 `COMPONENTS.md` 并按上段核对；一致时按类型列出当前项目的扩展组件及版本。旧版本的清单可从 Git 历史查询。
 
 ### 安装和功能验证
 

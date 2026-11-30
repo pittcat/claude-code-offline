@@ -56,6 +56,15 @@ skills 目录由 kit 托管（目录内有 `.cc-offline-kit-managed`），升级
 
 ## 配置
 
+`configure.sh` 交互模式会先读取 API base 与 key，然后用随包 Python 探测上游 `/models`：
+
+- 探测成功时显示编号菜单（含上游返回的上下文窗口元数据，如 `max_input_tokens`/`max_model_len`/`model_info` 嵌套字段），可输入编号或直接输入模型 id；探测失败（超时、401、格式异常）会提示原因并回退为手工输入模型名。
+- 选定模型后确认上下文窗口：探测到值时回车即接受，未探测到时可直接回车跳过。确认的值会写入 `settings.json` 的 `CLAUDE_CODE_MAX_CONTEXT_TOKENS`，纠正 Claude Code 对网关别名的 200k 默认假设。
+- 对 `127.0.0.1/localhost` 的上游地址，探测强制直连不经过代理；其他地址沿用部署环境代理策略。
+
+非交互模式保持原参数并新增 `--context-tokens <n>`。重新执行 `configure.sh` 会重写 `settings.json`，手工改过的 env 需重新设置。
+
+
 交互式：
 
 ```bash
