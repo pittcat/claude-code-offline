@@ -45,6 +45,10 @@
 - adapter 保留部署环境的代理变量访问用户显式配置的上游；本机验证中直连 `172.16.10.94` 会被本地 portal 重定向，而继承的 `192.168.231:909` 代理可正常访问，因此 v1 不强制 unset 代理，也不把上游 hostname 加入 `NO_PROXY`。
 - `cc` launcher 仍为 Claude → `127.0.0.1` adapter 设置 localhost `NO_PROXY`，并默认隔离 `CLAUDE_CONFIG_DIR`，关闭 telemetry/error reporting/nonessential traffic。
 
+### 稳定性
+
+- `tests/test-stability.sh --duration-seconds 600 --interval-seconds 60` 在最终安装环境通过：10 次迭代，`health_failures=0`，`request_failures=0`。
+
 ## 已修复的复测缺陷
 
 - `bin/cc` 经 symlink 调用时错误地把 launcher 目录当 release bin；已用 `readlink -f` 修复。
@@ -60,7 +64,7 @@
 
 - 真正无公网的干净 Ubuntu VM/物理机完整安装；本机无 Docker，`unshare -Urn` 不可用。已用 poisoned proxy/index 的安装测试替代，但仍需目标环境复核。
 - Ubuntu 20.04 最低版本、glibc 2.31 边界、root/admin 安装、多用户权限隔离未做真机矩阵。
-- 1 小时连续稳定性、长上下文、上下文压缩、多用户并发、429/5xx/网络中断矩阵未完整执行；`tests/test-stability.sh` 支持自定义时长，本轮只做 30 秒 smoke。
+- 1 小时连续稳定性、长上下文、上下文压缩、多用户并发、429/5xx/网络中断矩阵未完整执行；本轮已完成 10 分钟/10 次迭代稳定性 smoke，`tests/test-stability.sh` 支持 `--duration-seconds 3600` 做发布 soak。
 - 图片/多模态、prompt caching、thinking 签名/回放、速率限制语义未验证。
 - 本地 adapter 错误 key 仍可能返回 LiteLLM `400 no_db_connection`，不是理想 401/403；正确 key 链路不受影响。
 - 目标内网抓包/代理审计、Claude Code 二进制再分发许可仍需发布负责人/法务确认。

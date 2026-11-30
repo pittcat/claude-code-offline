@@ -42,7 +42,7 @@
 
 ## 稳定性验收
 
-- [x] 30 秒 adapter health + inference smoke 通过。
+- [x] 10 分钟 adapter health + inference smoke 通过（10 iterations，0 failures）。
 - [ ] 1 小时 soak、多轮长对话、大文件读取、上下文压缩、多用户并发。
 
 ## 当前状态
