@@ -1,5 +1,9 @@
 # Repository Guidelines
 
+## Branch Policy
+
+Work and commit directly on `main` by default. Creating any local or remote branch requires the user's prior, explicit permission for that branch. This rule also applies to worktrees, skills, and automation that normally create branches. A request to commit or push authorizes that action on the current task and does not grant permission to create a branch.
+
 ## Project Structure
 
 This repository builds an offline Claude Code distribution for Ubuntu x86_64 (Ubuntu 20.04+, glibc 2.31+). Claude Code connects to a local LiteLLM adapter, which forwards requests to the configured internal model API.
