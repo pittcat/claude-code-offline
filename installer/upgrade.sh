@@ -14,13 +14,22 @@ py="$pkg/runtime/python/bin/python3"; new_version=$("$py" -c 'import json,sys; p
 new_release="$program_root/releases/$new_version"; [ ! -e "$new_release" ] || cc_die "release already exists: $new_version"
 old_target=$(readlink -f "$program_root/current" 2>/dev/null || true)
 "$script_dir/stop.sh" >/dev/null 2>&1 || true
+rollback_upgrade() {
+  local reason="$1"
+  cc_warn "$reason; rolling back"
+  if [ -n "$old_target" ]; then
+    ln -sfn "$old_target" "$program_root/current"
+    "$old_target/scripts/sync-bundled-tools.sh" install || cc_warn 'rollback bundled-tool sync failed'
+  fi
+  failed_backup="$state_home/backups/failed-$new_version-$(date +%Y%m%d%H%M%S)"
+  mkdir -p "$(dirname "$failed_backup")"
+  mv "$new_release" "$failed_backup" 2>/dev/null || true
+  [ -n "$old_target" ] && "$old_target/scripts/start.sh" >/dev/null 2>&1 || true
+  cc_die "upgrade failed; rollback attempted; failed release moved to $failed_backup"
+}
+
 mv "$pkg" "$new_release"
 ln -sfn "$new_release" "$program_root/current"
+"$new_release/scripts/sync-bundled-tools.sh" install || rollback_upgrade 'new release bundled-tool sync failed'
 if "$new_release/scripts/start.sh" >/dev/null 2>&1; then printf 'upgraded to %s; previous release retained\n' "$new_version"; exit 0; fi
-cc_warn 'new release failed healthcheck; rolling back'
-[ -n "$old_target" ] && ln -sfn "$old_target" "$program_root/current"
-failed_backup="$state_home/backups/failed-$new_version-$(date +%Y%m%d%H%M%S)"
-mkdir -p "$(dirname "$failed_backup")"
-mv "$new_release" "$failed_backup" 2>/dev/null || true
-[ -n "$old_target" ] && "$old_target/scripts/start.sh" >/dev/null 2>&1 || true
-cc_die "upgrade failed; rollback attempted; failed release moved to $failed_backup"
+rollback_upgrade 'new release failed healthcheck'

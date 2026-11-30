@@ -8,13 +8,19 @@ claude="build/claude/$CLAUDE_CODE_VERSION/claude"
 python_bin="build/python-runtime/python/bin/python3"
 wheelhouse="build/wheelhouse"
 requirements="adapter/requirements-lock.txt"
-for path in "$claude" "$python_bin" "$wheelhouse" "$requirements"; do
+bundled_tools="build/bundled-tools/artifacts"
+for path in "$claude" "$python_bin" "$wheelhouse" "$requirements" "$bundled_tools/bin/rg" "$bundled_tools/skill-manifest.txt" "$bundled_tools/kit-global-instructions.md"; do
     [ -e "$path" ] || cc_die "missing artifact: $path"
 done
 
 claude_version=$("$claude" --version 2>&1 | head -n1)
 python_version=$("$python_bin" --version 2>&1)
 printf 'claude: %s\npython: %s\n' "$claude_version" "$python_version"
+rg_version=$("$bundled_tools/bin/rg" --version 2>&1 | head -n1)
+printf 'ripgrep: %s\n' "$rg_version"
+skill_count=$(wc -l <"$bundled_tools/skill-manifest.txt" | tr -d ' ')
+[ "$skill_count" -eq 46 ] || cc_die "unexpected bundled skill count: $skill_count"
+printf 'bundled skills: %s\n' "$skill_count"
 
 venv="build/verify-adapter-venv"
 rm -rf "$venv"
