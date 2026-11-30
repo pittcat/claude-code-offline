@@ -13,6 +13,8 @@ This repository builds an offline Claude Code distribution for Ubuntu x86_64 (Ub
 
 Every bundled skill or CLI must ship with a short entry explaining when Claude should use it and how to invoke the installed entry point. Generate these instructions from the components selected for that release. On the intranet machine, installation and upgrade must synchronize the kit-owned section of the target user's global `CLAUDE.md` in the configuration directory resolved by `installer/cc.sh`. Create the file when missing, preserve user content outside the section, and keep entries aligned with the active release across reinstalls, removals, and rollback. Verify loading in a fresh `cc` session from a directory without project instructions.
 
+Maintain `COMPONENTS.md` in the repository root as the project's inventory of added skills and CLIs. Update it with each verified addition, upgrade, or removal and consult it when asked what the project includes. Keep this inventory in Git. The intranet package carries the global Claude usage instructions described above.
+
 ## Build and Test
 
 - `make check` validates the build host and its dependencies.
