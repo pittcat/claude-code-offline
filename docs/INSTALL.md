@@ -115,6 +115,8 @@ cc               # 启动 Claude Code
 
 升级会先校验 tar.gz sidecar SHA256、包内 `SHA256SUMS` 和平台；成功后保留用户配置和旧 release，并把 skills 与全局指引同步到新版本。新版本同步或启动健康检查失败时会切回旧 `current`、恢复旧版指引，把失败 release 移到 `~/.local/state/cc-offline-kit/backups/failed-<version>-<timestamp>`，并尝试重启旧版本。
 
+注意：升级不会重写 `config.env`/`adapter.yaml`/`settings.json`。v1.4.1 起网关模型别名从 `claude-code` 改为 `kit-model`（原因见 `docs/TROUBLESHOOTING.md` 的 unrecognized model 条目）；从 ≤1.4.0 升级后需要重跑一次 `configure.sh`（参数不变）让别名和上下文窗口配置按新别名重写，然后 `stop.sh`+`start.sh` 重启适配器。
+
 ## 卸载
 
 ```bash

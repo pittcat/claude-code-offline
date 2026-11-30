@@ -6,7 +6,7 @@ if [ "${1:-}" = doctor ]; then shift; exec "$release_root/scripts/doctor.sh" "$@
 [ -f "$config_file" ] || { echo 'cc-offline-kit is not configured; run configure.sh' >&2; exit 2; }
 set -a; . "$config_file"; set +a
 "$release_root/adapter/healthcheck.sh" "$ADAPTER_HOST" "$ADAPTER_PORT" 2 >/dev/null 2>&1 || "$release_root/scripts/start.sh" >/dev/null
-export ANTHROPIC_BASE_URL="http://$ADAPTER_HOST:$ADAPTER_PORT" ANTHROPIC_AUTH_TOKEN="$LOCAL_ADAPTER_KEY" ANTHROPIC_MODEL="${CLAUDE_MODEL_ALIAS:-claude-code}"
+export ANTHROPIC_BASE_URL="http://$ADAPTER_HOST:$ADAPTER_PORT" ANTHROPIC_AUTH_TOKEN="$LOCAL_ADAPTER_KEY" ANTHROPIC_MODEL="${CLAUDE_MODEL_ALIAS:-kit-model}"
 unset ANTHROPIC_API_KEY
 if [ -z "${CLAUDE_CONFIG_DIR:-}" ]; then export CLAUDE_CONFIG_DIR="$config_home"; fi
 export DISABLE_TELEMETRY=1 DISABLE_ERROR_REPORTING=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1

@@ -37,7 +37,7 @@ while [ "$(date +%s)" -lt "$end" ]; do
   iterations=$((iterations + 1))
   "$release/adapter/healthcheck.sh" "$ADAPTER_HOST" "$ADAPTER_PORT" 3 >/dev/null 2>&1 || health_failures=$((health_failures + 1))
   if [ "$do_requests" -eq 1 ]; then
-    payload='{"model":"claude-code","max_tokens":16,"messages":[{"role":"user","content":"Reply exactly OK"}]}'
+    payload='{"model":"kit-model","max_tokens":16,"messages":[{"role":"user","content":"Reply exactly OK"}]}'
     curl -fsS --noproxy '*' --max-time 30 \
       -H "Authorization: Bearer $LOCAL_ADAPTER_KEY" \
       -H 'Content-Type: application/json' \

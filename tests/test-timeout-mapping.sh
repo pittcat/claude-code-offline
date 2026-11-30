@@ -48,7 +48,7 @@ printf 'timeout-test-key\n' >"$tmp/upstream.key"; chmod 600 "$tmp/upstream.key"
 "$program_root/current/scripts/start.sh" >/dev/null
 set -a; . "$config_home/config.env"; set +a
 
-payload='{"model":"claude-code","max_tokens":16,"messages":[{"role":"user","content":"say OK"}]}'
+payload='{"model":"kit-model","max_tokens":16,"messages":[{"role":"user","content":"say OK"}]}'
 started=$(date +%s)
 set +e
 response=$(curl -sS --noproxy '*' --max-time 20 \

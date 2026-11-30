@@ -27,13 +27,13 @@ program/current -> releases/<version>
 
 - `ANTHROPIC_BASE_URL=http://<ADAPTER_HOST>:<ADAPTER_PORT>`
 - `ANTHROPIC_AUTH_TOKEN=<LOCAL_ADAPTER_KEY>`
-- `ANTHROPIC_MODEL=claude-code`
+- `ANTHROPIC_MODEL=kit-model`
 
 并显式 unset `ANTHROPIC_API_KEY`，避免两个凭据优先级歧义。
 
 ## 协议适配
 
-LiteLLM 配置模板使用 `model_name: claude-code`，上游是 `openai/<UPSTREAM_MODEL>`，并设置：
+LiteLLM 配置模板使用 `model_name: kit-model`，上游是 `openai/<UPSTREAM_MODEL>`，并设置：
 
 ```yaml
 use_chat_completions_url_for_anthropic_messages: true

@@ -87,7 +87,7 @@ post_messages() {
     -H "Authorization: Bearer $LOCAL_ADAPTER_KEY" \
     -H 'Content-Type: application/json' \
     -H 'anthropic-version: 2023-06-01' \
-    -d '{"model":"claude-code","max_tokens":16,"messages":[{"role":"user","content":"say OK"}]}' \
+    -d '{"model":"kit-model","max_tokens":16,"messages":[{"role":"user","content":"say OK"}]}' \
     -o "$body_file" -w '%{http_code}' \
     "http://$ADAPTER_HOST:$ADAPTER_PORT/v1/messages"
 }

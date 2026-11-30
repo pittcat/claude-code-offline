@@ -24,7 +24,7 @@
 
 ## Claude Code 报 unrecognized model
 
-P0 中 alias `claude-code` 曾出现无害 warning：`[claude-code:unrecognized_model]`。只要能完成 `/v1/messages` 请求和工具闭环，该 warning 不阻断；正式发布可用更像 Claude 命名的小心实验，但未验证前不得声称消除。
+kit 的网关别名是 `kit-model`（不以 `claude-` 开头），这是刻意选择：按官方 model-config 文档，`CLAUDE_CODE_MAX_CONTEXT_TOKENS` 对不以 `claude-` 开头的未识别 ID 在任何版本直接生效；而 `claude-` 前缀的未识别 ID 需要 Claude Code v2.1.324+ 才生效。kit 1.4.0 的 `claude-code` 别名在 2.1.310 上导致该变量被忽略、`Model isn't recognized · context assumed to be 200k` 警告持续出现且 auto-compact 按 200k 提前压缩，已在 v1.4.x 实测改名为非 `claude-` 前缀后警告消失、窗口按配置值生效。**不要把别名改回 `claude-` 前缀**；若上游模型窗口变化，重跑 `configure.sh` 并用 `--context-tokens` 或交互确认更新窗口值。
 
 ## streaming 中断或 RemoteDisconnected
 

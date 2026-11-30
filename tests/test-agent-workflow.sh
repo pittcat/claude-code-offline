@@ -61,7 +61,7 @@ set +e
   cd "$work" && env -u ANTHROPIC_API_KEY \
     ANTHROPIC_BASE_URL="$adapter_base" \
     ANTHROPIC_AUTH_TOKEN="$local_key" \
-    ANTHROPIC_MODEL=claude-code \
+    ANTHROPIC_MODEL=kit-model \
     CLAUDE_CONFIG_DIR="$work/claude-config" \
     DISABLE_TELEMETRY=1 DISABLE_ERROR_REPORTING=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
     NO_PROXY="127.0.0.1,localhost${NO_PROXY:+,$NO_PROXY}" \

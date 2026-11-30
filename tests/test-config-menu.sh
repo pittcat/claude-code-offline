@@ -64,6 +64,8 @@ import json, sys
 cfg = json.load(open(sys.argv[1]))
 env = cfg['env']
 assert env.get('CLAUDE_CODE_MAX_CONTEXT_TOKENS') == '131072', env
+assert env.get('ANTHROPIC_MODEL') == 'kit-model', env
+assert not env['ANTHROPIC_MODEL'].startswith('claude-'), 'gateway alias must not use claude- prefix (CLAUDE_CODE_MAX_CONTEXT_TOKENS requires v2.1.324+ for those)'
 assert cfg.get('permissions', {}).get('defaultMode') == 'bypassPermissions', cfg
 PY
 

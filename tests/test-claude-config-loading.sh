@@ -41,7 +41,7 @@ class Handler(BaseHTTPRequestHandler):
             payload = {}
         if payload.get('stream'):
             events = [
-                {'type':'message_start','message':{'id':'msg_test','type':'message','role':'assistant','model':'claude-code','content':[],'stop_reason':None,'stop_sequence':None,'usage':{'input_tokens':1,'output_tokens':0}}},
+                {'type':'message_start','message':{'id':'msg_test','type':'message','role':'assistant','model':'kit-model','content':[],'stop_reason':None,'stop_sequence':None,'usage':{'input_tokens':1,'output_tokens':0}}},
                 {'type':'content_block_start','index':0,'content_block':{'type':'text','text':''}},
                 {'type':'content_block_delta','index':0,'delta':{'type':'text_delta','text':'DONE'}},
                 {'type':'content_block_stop','index':0},
@@ -56,7 +56,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
         else:
-            body = json.dumps({'id':'msg_test','type':'message','role':'assistant','model':'claude-code','content':[{'type':'text','text':'DONE'}],'stop_reason':'end_turn','stop_sequence':None,'usage':{'input_tokens':1,'output_tokens':1}}).encode()
+            body = json.dumps({'id':'msg_test','type':'message','role':'assistant','model':'kit-model','content':[{'type':'text','text':'DONE'}],'stop_reason':'end_turn','stop_sequence':None,'usage':{'input_tokens':1,'output_tokens':1}}).encode()
             self.send_response(200)
             self.send_header('content-type', 'application/json')
             self.send_header('content-length', str(len(body)))
@@ -88,7 +88,7 @@ set +e
     CLAUDE_CONFIG_DIR="$tmp/config" \
     ANTHROPIC_BASE_URL="http://127.0.0.1:$port" \
     ANTHROPIC_AUTH_TOKEN=test-token \
-    ANTHROPIC_MODEL=claude-code \
+    ANTHROPIC_MODEL=kit-model \
     DISABLE_TELEMETRY=1 DISABLE_ERROR_REPORTING=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
     NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost \
     "$repo_root/$stage/bin/claude" -p 'hello' --output-format json

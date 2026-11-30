@@ -20,6 +20,29 @@
 - 本变更不改组件内容，v1.4.0 的平台兼容性（glibc/GLIBCXX）与上游校验结论继续有效；Ubuntu 20.04 实机复测仍为未验证。
 - 组件移除的完整端到端（真实从构建侧删除一个组件并重打包）以 lifecycle 测试的合成 drop-zg 变体覆盖；未单独执行一次真实组件移除发版。
 
+# 验证结果（2026-11-30，v1.4.1 网关别名修复与 CLI 通用化）
+
+## 发布产物
+
+- `dist/cc-offline-kit-linux-x86_64-v1.4.1.tar.gz`：460MiB，SHA256 `e9263f04e4ea769a0e5e10c4ff7ff786c31df65d81fa5fc6cbe441abdf6c3006`（`sha256sum -c` 通过）。
+- 解压后 `bash scripts/checksum.sh verify .` 通过；`adapter/config.yaml.template` 为 `model_name: kit-model`；`vendor/bundled-tools/cli-tools.txt` 含 `rg`/`zg`。
+
+## v1.4.1 变更与已通过项
+
+变更一：网关模型别名从 `claude-code` 改为 `kit-model`。根因：按官方 model-config 文档，`CLAUDE_CODE_MAX_CONTEXT_TOKENS` 对 `claude-` 前缀的未识别 ID 需要 Claude Code v2.1.324+ 才生效，而 kit 打包 2.1.310，导致 v1.4.0 目标机上 `Model "claude-code" isn't recognized · context assumed to be 200k` 警告持续、auto-compact 按 200k 提前压缩。改为非 `claude-` 前缀别名后该变量在任何版本直接生效。**用户已在目标机（~/company_dev/3601p/bes-nuttx 会话）实测确认警告消除、问题修复**。
+
+变更二（用户主导）：CLI 入口通用化——release 携带 `vendor/bundled-tools/cli-tools.txt` 作为安装/升级链接管理的唯一事实来源；`cc-kit-*` 与短链接按活跃 release 创建、刷新和垃圾回收，卸载统一走 `cc_remove_kit_cli_links`；`doctor.sh` 按清单逐个检查。
+
+- `make build` / `make test` 通过；`tests/test-cc-mock-session.sh`、`tests/test-upgrade-lifecycle.sh`、`tests/test-offline-install.sh` 全部通过（含失效代理下 zg 首次索引与语义搜索）。
+- 新增回归断言：`tests/test-config.sh` 机械检查模板别名不得以 `claude-` 开头；`tests/test-config-menu.sh` 断言 `ANTHROPIC_MODEL=kit-model`。
+- `docs/TROUBLESHOOTING.md` 的 unrecognized model 条目更新为真实根因与版本门槛；`docs/INSTALL.md` 升级节说明 ≤1.4.0 升级后需重跑一次 `configure.sh` 并重启适配器以迁移别名。
+
+## 未验证/边界
+
+- 升级路径不会自动重写既有 `config.env`/`adapter.yaml`/`settings.json`；≤1.4.0 升级用户必须重跑 `configure.sh`（已写入文档），未做自动迁移。
+- 断网验收仍用失效代理/无效端点方式；真正无路由网络命名空间验证依旧未做。
+- Ubuntu 20.04/glibc 2.31 实机复测依旧未做。
+
 # 验证结果（2026-11-30，v1.4.0 zvec-grep 与本地代码搜索模型）
 
 ## 发布产物

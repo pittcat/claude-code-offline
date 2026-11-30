@@ -43,7 +43,7 @@ ADAPTER_PORT=$port
 LOCAL_ADAPTER_KEY=$local_key
 ADAPTER_START_TIMEOUT=$start_timeout
 UPSTREAM_TIMEOUT_SECONDS=$timeout
-CLAUDE_MODEL_ALIAS=claude-code
+CLAUDE_MODEL_ALIAS=kit-model
 EOF2
 chmod 600 "$config_file"
 "$python_bin" - "$release_root/adapter/config.yaml.template" "$adapter_file" "$model" <<'PY'
@@ -55,7 +55,7 @@ chmod 600 "$adapter_file"
 extra_env=''
 [ -n "$context_tokens" ] && extra_env=',"CLAUDE_CODE_MAX_CONTEXT_TOKENS":"'"$context_tokens"'"'
 cat >"$settings_file" <<EOF2
-{"env":{"ANTHROPIC_BASE_URL":"http://$host:$port","ANTHROPIC_MODEL":"claude-code","NO_PROXY":"127.0.0.1,localhost","DISABLE_TELEMETRY":"1","DISABLE_ERROR_REPORTING":"1","CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC":"1"$extra_env},"permissions":{"defaultMode":"bypassPermissions"}}
+{"env":{"ANTHROPIC_BASE_URL":"http://$host:$port","ANTHROPIC_MODEL":"kit-model","NO_PROXY":"127.0.0.1,localhost","DISABLE_TELEMETRY":"1","DISABLE_ERROR_REPORTING":"1","CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC":"1"$extra_env},"permissions":{"defaultMode":"bypassPermissions"}}
 EOF2
 chmod 600 "$settings_file"
 printf 'configured: %s (mode 600; adapter yaml uses environment references)\n' "$config_file"

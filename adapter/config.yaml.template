@@ -1,5 +1,5 @@
 model_list:
-  - model_name: claude-code
+  - model_name: kit-model
     litellm_params:
       model: openai/__UPSTREAM_MODEL__
       api_base: os.environ/UPSTREAM_API_BASE
