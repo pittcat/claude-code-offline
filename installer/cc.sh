@@ -10,6 +10,14 @@ export ANTHROPIC_BASE_URL="http://$ADAPTER_HOST:$ADAPTER_PORT" ANTHROPIC_AUTH_TO
 unset ANTHROPIC_API_KEY
 if [ -z "${CLAUDE_CONFIG_DIR:-}" ]; then export CLAUDE_CONFIG_DIR="$config_home"; fi
 export DISABLE_TELEMETRY=1 DISABLE_ERROR_REPORTING=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+case ":$PATH:" in
+  *":$release_root/bin:"*) ;;
+  *) export PATH="$release_root/bin:$PATH" ;;
+esac
+case ":$PATH:" in
+  *":$release_root/runtime/python/bin:"*) ;;
+  *) export PATH="$release_root/runtime/python/bin:$PATH" ;;
+esac
 export NO_PROXY="127.0.0.1,localhost${NO_PROXY:+,$NO_PROXY}"
 export no_proxy="$NO_PROXY"
 exec "$release_root/bin/claude" "$@"

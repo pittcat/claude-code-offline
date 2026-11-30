@@ -7,6 +7,7 @@ fetch:
 	builder/fetch-claude.sh
 	builder/fetch-python-runtime.sh
 	builder/prepare-wheelhouse.sh
+	builder/fetch-bundled-tools.sh
 
 verify:
 	builder/verify-artifacts.sh

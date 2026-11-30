@@ -114,10 +114,17 @@ copy_skill_tree "$src_dir/effective-html/skills" effective-html "$index_tmp"
 cp "$src_dir/compound-engineering/LICENSE" "$artifacts/licenses/compound-engineering/LICENSE"
 cp "$src_dir/effective-html/LICENSE" "$artifacts/licenses/effective-html/LICENSE"
 
-python3 - "$index_tmp" "$artifacts/skill-index.json" "$artifacts/component-manifest.json" <<'PY'
+cut -f1 "$index_tmp" | sort -u >"$artifacts/skill-manifest.txt"
+python3 - "$index_tmp" "$artifacts/skill-index.json" "$artifacts/component-manifest.json" \
+  "$COMPOUND_ENGINEERING_VERSION" "$COMPOUND_ENGINEERING_COMMIT" "$COMPOUND_ENGINEERING_URL" "$COMPOUND_ENGINEERING_SHA256" \
+  "$EFFECTIVE_HTML_VERSION" "$EFFECTIVE_HTML_COMMIT" "$EFFECTIVE_HTML_URL" "$EFFECTIVE_HTML_SHA256" \
+  "$RIPGREP_VERSION" "$RIPGREP_URL" "$RIPGREP_SHA256" <<'PY'
 import json, sys, time
 from pathlib import Path
-index_tsv, skill_index_out, manifest_out = map(Path, sys.argv[1:])
+index_tsv, skill_index_out, manifest_out = map(Path, sys.argv[1:4])
+(ce_version, ce_commit, ce_url, ce_sha,
+ eh_version, eh_commit, eh_url, eh_sha,
+ rg_version, rg_url, rg_sha) = sys.argv[4:]
 skills = []
 for line in index_tsv.read_text(encoding='utf-8').splitlines():
     name, collection, path = line.split('\t')
@@ -128,32 +135,32 @@ for item in skills:
     counts[item['collection']] = counts.get(item['collection'], 0) + 1
 collections = {
     'compound-engineering': {
-        'version_label': 'v3.39.0',
-        'version': '3.39.0',
-        'commit': 'bea80fcea450cae35de947d0e35494c80a62d81d',
+        'version_label': 'v' + ce_version,
+        'version': ce_version,
+        'commit': ce_commit,
         'source_url': 'https://github.com/EveryInc/compound-engineering-plugin',
-        'archive_url': 'https://codeload.github.com/EveryInc/compound-engineering-plugin/tar.gz/bea80fcea450cae35de947d0e35494c80a62d81d',
-        'archive_sha256': '4154afec3a7e08a65b003546dafce80c75be45ed09e42bafb2463beb80de9bf3',
+        'archive_url': ce_url,
+        'archive_sha256': ce_sha,
         'license': 'MIT',
         'skill_count': counts.get('compound-engineering', 0),
     },
     'effective-html': {
-        'version_label': 'commit 5ce160a (no upstream release)',
-        'version': '0.0.0-git.5ce160a',
-        'commit': '5ce160a3e76dc1c0f9301f8a1903704ec607636a',
+        'version_label': 'commit ' + eh_commit[:7] + ' (no upstream release)',
+        'version': eh_version,
+        'commit': eh_commit,
         'source_url': 'https://github.com/plannotator/effective-html',
-        'archive_url': 'https://codeload.github.com/plannotator/effective-html/tar.gz/5ce160a3e76dc1c0f9301f8a1903704ec607636a',
-        'archive_sha256': '1f0c6dfd1ef2f3108f4c134669b2ba7fb1df4b65ade70b291ebaae5f3d3300cf',
+        'archive_url': eh_url,
+        'archive_sha256': eh_sha,
         'license': 'MIT',
         'skill_count': counts.get('effective-html', 0),
     },
 }
 components = {
     'ripgrep': {
-        'version': '16.0.0',
+        'version': rg_version,
         'source_url': 'https://github.com/BurntSushi/ripgrep',
-        'archive_url': 'https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-unknown-linux-musl.tar.gz',
-        'archive_sha256': '54268ab4643c00a290a29b0086066d64b3f56236dd805ec64629a86f9bd29fd0',
+        'archive_url': rg_url,
+        'archive_sha256': rg_sha,
         'license': 'MIT/Unlicense',
         'entrypoints': ['cc-kit-rg', 'rg inside cc sessions'],
     }

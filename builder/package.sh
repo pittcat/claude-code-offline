@@ -16,7 +16,8 @@ product_version=$(cat VERSION)
 claude="build/claude/$CLAUDE_CODE_VERSION/claude"
 python_root="build/python-runtime/python"
 wheelhouse="build/wheelhouse"
-for path in "$claude" "$python_root" "$wheelhouse"; do
+bundled_tools="build/bundled-tools/artifacts"
+for path in "$claude" "$python_root" "$wheelhouse" "$bundled_tools"; do
     [ -e "$path" ] || cc_die "missing build artifact: $path"
 done
 
@@ -27,7 +28,11 @@ mkdir -p "$stage/bin" "$stage/runtime/adapter" "$stage/adapter" "$stage/scripts"
 
 cp "$claude" "$stage/bin/claude"
 cp installer/cc.sh "$stage/bin/cc"
-chmod 755 "$stage/bin/claude" "$stage/bin/cc"
+cp "$bundled_tools/bin/rg" "$stage/bin/rg"
+chmod 755 "$stage/bin/claude" "$stage/bin/cc" "$stage/bin/rg"
+mkdir -p "$stage/vendor/bundled-tools"
+cp -a "$bundled_tools/skills" "$stage/vendor/bundled-tools/skills"
+cp "$bundled_tools/skill-manifest.txt" "$bundled_tools/skill-index.json" "$bundled_tools/component-manifest.json" "$bundled_tools/kit-global-instructions.md" "$stage/vendor/bundled-tools/"
 cp -a "$python_root" "$stage/runtime/python"
 cp "$wheelhouse"/*.whl "$stage/runtime/"
 mkdir -p "$stage/runtime/wheelhouse"
@@ -39,6 +44,8 @@ cp installer/*.sh "$stage/scripts/"
 cp scripts/*.sh "$stage/scripts/"
 cp config/*.example "$stage/config/"
 cp -a LICENSES "$stage/"
+mkdir -p "$stage/LICENSES/bundled-tools"
+cp -a "$bundled_tools/licenses/." "$stage/LICENSES/bundled-tools/"
 cp -a docs "$stage/"
 cp VERSION "$stage/VERSION"
 cp README.md "$stage/README.txt" 2>/dev/null || printf 'cc-offline-kit\n' >"$stage/README.txt"

@@ -35,8 +35,19 @@ if [ -e "$release_dir" ] && [ "$force" -ne 1 ]; then [ -f "$release_dir/manifest
   if [ -e "$release_dir" ]; then backup="$state_home/backups/replaced-$version-$(date +%Y%m%d%H%M%S)"; mkdir -p "$(dirname "$backup")"; mv "$release_dir" "$backup"; fi
   mv "$tmp" "$release_dir"
 fi
+"$release_dir/scripts/sync-bundled-tools.sh" install
 ln -sfn "$release_dir" "$program_root/current"
 ln -sfn "$program_root/current/bin/cc" "$launcher"
+kit_rg="$bin_dir/cc-kit-rg"
+if [ -e "$kit_rg" ] && [ ! -L "$kit_rg" ] && [ "$force" -ne 1 ]; then
+  cc_die "$kit_rg exists and is not a symlink (use --force)"
+fi
+ln -sfn "$program_root/current/bin/rg" "$kit_rg"
+if [ ! -e "$bin_dir/rg" ] && [ ! -L "$bin_dir/rg" ]; then
+  ln -s "$program_root/current/bin/rg" "$bin_dir/rg"
+elif [ ! -L "$bin_dir/rg" ]; then
+  cc_warn "$bin_dir/rg already exists; leaving it untouched (use cc-kit-rg for the bundled ripgrep)"
+fi
 chmod 700 "$config_home" 2>/dev/null || true
-printf 'installed version=%s program=%s config=%s state=%s launcher=%s\n' "$version" "$program_root" "$config_home" "$state_home" "$launcher"
+printf 'installed version=%s program=%s config=%s state=%s launcher=%s rg=%s\n' "$version" "$program_root" "$config_home" "$state_home" "$launcher" "$kit_rg"
 case ":$PATH:" in *":$bin_dir:"*) ;; *) cc_warn "$bin_dir is not on PATH";; esac

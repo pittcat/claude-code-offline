@@ -14,7 +14,14 @@ if [ "$purge_config" -eq 1 ] && [ "$confirm_purge_config" -ne 1 ]; then
 fi
 if [ "$yes" -ne 1 ]; then printf 'Uninstall program files from %s? Type yes: ' "$program_root"; read -r answer; [ "$answer" = yes ] || cc_die 'aborted'; fi
 "$script_dir/stop.sh" >/dev/null 2>&1 || true
+"$script_dir/sync-bundled-tools.sh" remove
 [ -L "$bin_dir/cc" ] && [ "$(readlink -f "$bin_dir/cc")" = "$(readlink -f "$release_root/bin/cc")" ] && rm -f "$bin_dir/cc"
+for link in "$bin_dir/cc-kit-rg" "$bin_dir/rg"; do
+  if [ -L "$link" ]; then
+    target=$(readlink "$link")
+    case "$target" in "$program_root"/*) rm -f "$link";; esac
+  fi
+done
 rm -rf "$program_root"
 [ "$purge_config" -eq 1 ] && rm -rf "$config_home"
 [ "$purge_state" -eq 1 ] && rm -rf "$state_home"
