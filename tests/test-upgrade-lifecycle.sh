@@ -63,42 +63,45 @@ chmod 600 "$tmp/upstream.key"
 "$CC_OFFLINE_PROGRAM_ROOT/current/scripts/start.sh" >/dev/null
 "$CC_OFFLINE_PROGRAM_ROOT/current/scripts/status.sh" >/dev/null
 
-make_variant 1.3.0 good "$tmp/cc-offline-kit-1.3.0.tar.gz"
+base_version=$(cat "$stage/VERSION")
+good_version=$(python3 -c 'import sys; v=sys.argv[1].split("."); v[-1]=str(int(v[-1])+1); print(".".join(v))' "$base_version")
+bad_version=$(python3 -c 'import sys; v=sys.argv[1].split("."); v[-1]=str(int(v[-1])+2); print(".".join(v))' "$base_version")
+
+make_variant "$good_version" good "$tmp/cc-offline-kit-$good_version.tar.gz"
 
 # A mismatched sidecar digest must reject the archive before any release is created.
-cp "$tmp/cc-offline-kit-1.3.0.tar.gz" "$tmp/cc-offline-kit-1.3.0-mismatch.tar.gz"
-printf '0000000000000000000000000000000000000000000000000000000000000000  cc-offline-kit-1.3.0-mismatch.tar.gz
-' >"$tmp/cc-offline-kit-1.3.0-mismatch.tar.gz.sha256"
+cp "$tmp/cc-offline-kit-$good_version.tar.gz" "$tmp/cc-offline-kit-$good_version-mismatch.tar.gz"
+printf '0000000000000000000000000000000000000000000000000000000000000000  cc-offline-kit-%s-mismatch.tar.gz\n' "$good_version" >"$tmp/cc-offline-kit-$good_version-mismatch.tar.gz.sha256"
 set +e
-"$CC_OFFLINE_PROGRAM_ROOT/current/scripts/upgrade.sh" "$tmp/cc-offline-kit-1.3.0-mismatch.tar.gz" >"$tmp/upgrade-mismatch.out" 2>"$tmp/upgrade-mismatch.err"
+"$CC_OFFLINE_PROGRAM_ROOT/current/scripts/upgrade.sh" "$tmp/cc-offline-kit-$good_version-mismatch.tar.gz" >"$tmp/upgrade-mismatch.out" 2>"$tmp/upgrade-mismatch.err"
 mismatch_code=$?
 set -e
 [ "$mismatch_code" -ne 0 ]
 grep -q 'archive checksum mismatch' "$tmp/upgrade-mismatch.err"
-[ ! -e "$CC_OFFLINE_PROGRAM_ROOT/releases/1.3.0" ]
+[ ! -e "$CC_OFFLINE_PROGRAM_ROOT/releases/$good_version" ]
 
-"$CC_OFFLINE_PROGRAM_ROOT/current/scripts/upgrade.sh" "$tmp/cc-offline-kit-1.3.0.tar.gz" >"$tmp/upgrade-good.out"
+"$CC_OFFLINE_PROGRAM_ROOT/current/scripts/upgrade.sh" "$tmp/cc-offline-kit-$good_version.tar.gz" >"$tmp/upgrade-good.out"
 current=$(readlink -f "$CC_OFFLINE_PROGRAM_ROOT/current")
-case "$current" in */releases/1.3.0) ;; *) echo "upgrade did not switch current: $current" >&2; exit 1 ;; esac
+case "$current" in */releases/"$good_version") ;; *) echo "upgrade did not switch current: $current" >&2; exit 1 ;; esac
 [ -f "$CC_OFFLINE_CONFIG_HOME/config.env" ]
 "$CC_OFFLINE_PROGRAM_ROOT/current/scripts/status.sh" >/dev/null
 
-grep -q 'upgraded to 1.3.0' "$tmp/upgrade-good.out"
-grep -q 'kit 版本：`1.3.0`' "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md"
+grep -q "upgraded to $good_version" "$tmp/upgrade-good.out"
+grep -q "kit 版本：\`$good_version\`" "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md"
 
-make_variant 1.4.0 bad-adapter "$tmp/cc-offline-kit-1.4.0-bad.tar.gz"
+make_variant "$bad_version" bad-adapter "$tmp/cc-offline-kit-$bad_version-bad.tar.gz"
 set +e
-"$CC_OFFLINE_PROGRAM_ROOT/current/scripts/upgrade.sh" "$tmp/cc-offline-kit-1.4.0-bad.tar.gz" >"$tmp/upgrade-bad.out" 2>"$tmp/upgrade-bad.err"
+"$CC_OFFLINE_PROGRAM_ROOT/current/scripts/upgrade.sh" "$tmp/cc-offline-kit-$bad_version-bad.tar.gz" >"$tmp/upgrade-bad.out" 2>"$tmp/upgrade-bad.err"
 bad_code=$?
 set -e
 [ "$bad_code" -ne 0 ]
 current_after=$(readlink -f "$CC_OFFLINE_PROGRAM_ROOT/current")
-case "$current_after" in */releases/1.3.0) ;; *) echo "rollback did not restore 1.3.0: $current_after" >&2; exit 1 ;; esac
-[ ! -e "$CC_OFFLINE_PROGRAM_ROOT/releases/1.4.0" ]
-find "$CC_OFFLINE_STATE_HOME/backups" -maxdepth 1 -type d -name 'failed-1.4.0-*' | grep -q .
+case "$current_after" in */releases/"$good_version") ;; *) echo "rollback did not restore the upgraded release: $current_after" >&2; exit 1 ;; esac
+[ ! -e "$CC_OFFLINE_PROGRAM_ROOT/releases/$bad_version" ]
+find "$CC_OFFLINE_STATE_HOME/backups" -maxdepth 1 -type d -name "failed-$bad_version-*" | grep -q .
 "$CC_OFFLINE_PROGRAM_ROOT/current/scripts/status.sh" >/dev/null
-grep -q 'kit 版本：`1.3.0`' "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md"
-if grep -q 'kit 版本：`1.4.0`' "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md"; then echo 'rollback left failed-version guidance' >&2; exit 1; fi
+grep -q "kit 版本：\`$good_version\`" "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md"
+if grep -q "kit 版本：\`$bad_version\`" "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md"; then echo 'rollback left failed-version guidance' >&2; exit 1; fi
 
 # Deleting configuration requires a second explicit confirmation flag.
 set +e

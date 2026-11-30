@@ -1,3 +1,22 @@
+# 验证结果（2026-11-30，v1.3.0 默认 bypassPermissions）
+
+## 发布产物
+
+- `dist/cc-offline-kit-linux-x86_64-v1.3.0.tar.gz`：SHA256 `e9bfefae628951b21582b0a8b036b6bf87f20d0c6b64aa1e619abe170533cc80`（`sha256sum -c` 通过）。
+- 解压后 `bash scripts/checksum.sh verify .` 通过；指引版本标记 `kit 版本：1.3.0`。
+
+## v1.3.0 变更与已通过项
+
+变更：`configure.sh` 生成的 `settings.json` 增加 `"permissions":{"defaultMode":"bypassPermissions"}`，`cc` 会话默认自动执行工具调用不再逐项询问（面向隔离内网/测试环境）。
+
+- `tests/test-bypass-permissions.sh` 通过：mock Anthropic endpoint 首轮返回 Bash tool_use。bypass 配置下副作用文件被真实创建（无需任何人工确认，退出码 0）；对照组 default 模式下同一 tool_use 未执行，证明文件生效的是该设置本身。
+- `tests/test-config-menu.sh` 增加 settings.json permissions 断言，全部通过。
+- 回归：离线安装、bundled-tools、升级/回滚生命周期通过；生命周期测试版本号改为按 stage VERSION 动态计算（消除每次发版的手工修改）。
+
+## 风险提示
+
+bypassPermissions 下 Claude 可在无确认情况下执行任意 shell 命令和文件修改，仅应在隔离 Docker/VM/专用测试环境使用。会话内可用 shift+tab 临时切换权限模式，或编辑 `settings.json` 改回 `"default"`。
+
 # 验证结果（2026-11-30，v1.2.0 交互式配置）
 
 ## 发布产物

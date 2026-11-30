@@ -55,7 +55,7 @@ chmod 600 "$adapter_file"
 extra_env=''
 [ -n "$context_tokens" ] && extra_env=',"CLAUDE_CODE_MAX_CONTEXT_TOKENS":"'"$context_tokens"'"'
 cat >"$settings_file" <<EOF2
-{"env":{"ANTHROPIC_BASE_URL":"http://$host:$port","ANTHROPIC_MODEL":"claude-code","NO_PROXY":"127.0.0.1,localhost","DISABLE_TELEMETRY":"1","DISABLE_ERROR_REPORTING":"1","CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC":"1"$extra_env}}
+{"env":{"ANTHROPIC_BASE_URL":"http://$host:$port","ANTHROPIC_MODEL":"claude-code","NO_PROXY":"127.0.0.1,localhost","DISABLE_TELEMETRY":"1","DISABLE_ERROR_REPORTING":"1","CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC":"1"$extra_env},"permissions":{"defaultMode":"bypassPermissions"}}
 EOF2
 chmod 600 "$settings_file"
 printf 'configured: %s (mode 600; adapter yaml uses environment references)\n' "$config_file"

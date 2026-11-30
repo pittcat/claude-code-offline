@@ -64,6 +64,8 @@ skills 目录由 kit 托管（目录内有 `.cc-offline-kit-managed`），升级
 
 非交互模式保持原参数并新增 `--context-tokens <n>`。重新执行 `configure.sh` 会重写 `settings.json`，手工改过的 env 需重新设置。
 
+`settings.json` 同时写入 `"permissions":{"defaultMode":"bypassPermissions"}`：`cc` 会话默认自动执行工具调用（Bash/Edit 等）不再逐项询问。该默认值面向隔离的内网/测试环境；不要在有重要数据且无法承受误操作的环境使用。会话内仍可用 shift+tab 切换权限模式，或编辑 `settings.json` 改回 `"default"`。注意重新执行 `configure.sh` 会重写该文件。
+
 
 交互式：
 

@@ -61,8 +61,10 @@ run_configure probed 'test-key\n2\n\n' --api-base "$base"
 grep -q '^UPSTREAM_MODEL=beta-model$' "$CC_OFFLINE_CONFIG_HOME/config.env"
 python3 - "$CC_OFFLINE_CONFIG_HOME/settings.json" <<'PY'
 import json, sys
-env = json.load(open(sys.argv[1]))['env']
+cfg = json.load(open(sys.argv[1]))
+env = cfg['env']
 assert env.get('CLAUDE_CODE_MAX_CONTEXT_TOKENS') == '131072', env
+assert cfg.get('permissions', {}).get('defaultMode') == 'bypassPermissions', cfg
 PY
 
 # 2. select a model without metadata and type a custom window.
