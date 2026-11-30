@@ -7,6 +7,8 @@ check(){ local name="$1"; shift; if "$@" >/dev/null 2>&1; then out+="ok   $name"
 check platform "$script_dir/detect-platform.sh"; check dependencies "$script_dir/check-dependencies.sh"
 if [ -x "$release_root/bin/claude" ]; then out+="ok   claude binary: $("$release_root/bin/claude" --version 2>/dev/null | head -n1)"$'\n'; else out+="FAIL claude binary"$'\n'; fail=1; fi
 if [ -x "$release_root/bin/rg" ]; then out+="ok   bundled ripgrep: $("$release_root/bin/rg" --version 2>/dev/null | head -n1)"$'\n'; else out+="FAIL bundled ripgrep"$'\n'; fail=1; fi
+if [ -x "$release_root/bin/zg" ]; then out+="ok   bundled zvec-grep: $("$release_root/bin/zg" --version 2>/dev/null | head -n1)"$'\n'; else out+="FAIL bundled zvec-grep"$'\n'; fail=1; fi
+if [ -f "$release_root/vendor/zvec-grep/model-cache/model2vec/minishlab--potion-code-16M-v2/e9d2a44ca6a05ac6685f3b23709ea57eb7352d5b/model.safetensors" ]; then out+="ok   zvec-grep bundled code model"$'\n'; else out+="FAIL zvec-grep bundled code model"$'\n'; fail=1; fi
 claude_config_dir="${CLAUDE_CONFIG_DIR:-$config_home}"
 if [ -f "$release_root/vendor/bundled-tools/skill-manifest.txt" ]; then
   expected_skills=$(wc -l <"$release_root/vendor/bundled-tools/skill-manifest.txt" | tr -d ' ')

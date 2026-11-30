@@ -38,3 +38,8 @@ v1.0 只支持：
 - 解压后约 703MiB。
 - 安装默认要求至少 1600MiB 可用空间，可用 `./install.sh --min-disk-mb` 调整检查阈值。
 - 用户安装不要求 root；管理员模式 `/opt/cc-offline-kit` 明确要求 root。
+## zvec-grep 运行边界
+
+随包 zvec-grep `0.3.1` 使用 x86_64 glibc Linux 官方 npm payload，其二进制带有指向包内 `lib/` 的 RUNPATH；安装器通过包装脚本定位真实二进制，因此从命令目录符号链接或任意工作目录启动均可。上游 Linux x64 发布面向 glibc 2.28；本项目目标 glibc 2.31+ 覆盖该下限。当前 zvec-grep 动态依赖还引用 `GLIBCXX_3.4.25`，对应 libstdc++ 运行库（GCC 9+）；目标机应提供较新的系统 libstdc++。
+
+包内包含 `local/potion-code-16m-v2` 的已校验 CPU/direct 嵌入模型与 tokenizer；安装时复制到用户可写缓存，首次索引或语义搜索不需要公网。CUDA 插件、其他本地模型和远程 embedding 不随包提供；这些功能需要用户显式配置可达的下载源或内网 embedding 服务。

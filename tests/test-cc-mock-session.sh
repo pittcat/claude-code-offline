@@ -116,6 +116,8 @@ grep -q 'DONE' "$tmp/cc.out"
 [ -s "$tmp/openai-captured.txt" ]
 grep -q 'UNIQUE-CC-MOCK-GLOBAL-MARKER-64d2aa' "$tmp/openai-captured.txt"
 grep -q 'cc-kit-rg' "$tmp/openai-captured.txt"
+grep -q 'cc-kit-zg' "$tmp/openai-captured.txt"
+grep -q 'zg discovers, rg verifies, source code proves' "$tmp/openai-captured.txt"
 grep -q -- '- ce-plan' "$tmp/openai-captured.txt"
 grep -q -- '- html-prototype' "$tmp/openai-captured.txt"
 printf 'full cc launcher -> adapter -> mock upstream session passed\n'

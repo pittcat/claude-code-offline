@@ -99,6 +99,8 @@ set -e
 [ -s "$tmp/captured.txt" ]
 grep -q 'UNIQUE-KIT-GLOBAL-MARKER-9d31bc' "$tmp/captured.txt"
 grep -q 'cc-kit-rg' "$tmp/captured.txt"
+grep -q 'cc-kit-zg' "$tmp/captured.txt"
+grep -q 'zg discovers, rg verifies, source code proves' "$tmp/captured.txt"
 grep -q -- '- ce-plan' "$tmp/captured.txt"
 grep -q -- '- html-prototype' "$tmp/captured.txt"
 printf 'claude global instructions and bundled skills appeared in first API request\n'

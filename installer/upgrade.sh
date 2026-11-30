@@ -19,6 +19,9 @@ rollback_upgrade() {
   cc_warn "$reason; rolling back"
   if [ -n "$old_target" ]; then
     ln -sfn "$old_target" "$program_root/current"
+    bin_dir="${CC_OFFLINE_BIN_DIR:-$HOME/.local/bin}"
+    if [ "$(id -u)" -eq 0 ] && [ -z "${CC_OFFLINE_BIN_DIR:-}" ]; then bin_dir=/usr/local/bin; fi
+    cc_sync_kit_cli_links "$program_root" "$bin_dir" 0 || cc_warn 'rollback CLI link refresh failed'
     "$old_target/scripts/sync-bundled-tools.sh" install || cc_warn 'rollback bundled-tool sync failed'
   fi
   failed_backup="$state_home/backups/failed-$new_version-$(date +%Y%m%d%H%M%S)"
@@ -30,6 +33,9 @@ rollback_upgrade() {
 
 mv "$pkg" "$new_release"
 ln -sfn "$new_release" "$program_root/current"
+bin_dir="${CC_OFFLINE_BIN_DIR:-$HOME/.local/bin}"
+if [ "$(id -u)" -eq 0 ] && [ -z "${CC_OFFLINE_BIN_DIR:-}" ]; then bin_dir=/usr/local/bin; fi
+cc_sync_kit_cli_links "$program_root" "$bin_dir" 0 || rollback_upgrade 'new release CLI link refresh failed'
 "$new_release/scripts/sync-bundled-tools.sh" install || rollback_upgrade 'new release bundled-tool sync failed'
 if "$new_release/scripts/start.sh" >/dev/null 2>&1; then printf 'upgraded to %s; previous release retained\n' "$new_version"; exit 0; fi
 rollback_upgrade 'new release failed healthcheck'

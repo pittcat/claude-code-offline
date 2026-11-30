@@ -1,3 +1,28 @@
+# 验证结果（2026-11-30，v1.4.0 zvec-grep 与本地代码搜索模型）
+
+## 发布产物
+
+- `dist/cc-offline-kit-linux-x86_64-v1.4.0.tar.gz`：459MiB，SHA256 `266cc9b698e92304dc7764b3d6f780d67159ae0f326fa241adb2f4fc0ed38a6c`（`sha256sum -c` 通过）。
+- 解压到空目录后在包根执行 `bash scripts/checksum.sh verify .`：退出码 0。包内 `bin/zg`、`vendor/zvec-grep/`、Potion Code `model.safetensors` 与 `tokenizer/tokenizer.json`、46 个 skills 及 Code Search Strategy 指引齐全；`component-manifest.json` 含 ripgrep 与 zvec-grep 组件记录。
+
+## v1.4.0 变更与已通过项
+
+变更：新增 zvec-grep `0.3.1` x86_64 glibc 官方 npm payload、随包 `local/potion-code-16m-v2` CPU/direct 嵌入模型（revision `e9d2a44ca6a05ac6685f3b23709ea57eb7352d5b`）、`cc-kit-zg`/可选 `zg` 命令入口、安装时模型缓存同步，以及用户给定的 zg/rg Code Search Strategy 全局指引。kit 版本升为 `1.4.0`。
+
+- `make build` 通过；`make verify` 通过（Claude 2.1.310、Python 3.12.16、ripgrep 16.0.0、zvec-grep 0.3.1、46 skills、119 wheels）。
+- 上游校验通过：zvec-grep archive SHA256+SHA512 pin、包内 `checksums.json` 全量文件摘要、ELF/ldd/版本检查；模型与 tokenizer 按 Hugging Face revision SHA256 pin。
+- `tests/test-bundled-tools.sh` 通过：安装入口、版本、`--rg` 文本搜索、首次 `--index` 后语义查询返回 `connect_database`、模型缓存同步、重装去重、用户 skill 冲突保护和卸载清理。
+- `tests/test-offline-install.sh` 通过：在安装及首次 zg 索引/搜索期间设置失效代理与无效 pip/npm 端点，语义搜索仍返回 `connect_database`；证明随包模型文件足以完成首次运行，不再额外下载 `tokenizer_config.json` 或模型。
+- `make test` 通过；`tests/test-cc-mock-session.sh` 通过；`tests/test-upgrade-lifecycle.sh` 通过（升级会重建缺失的 `cc-kit-zg`/`zg` 入口；坏版本回滚后恢复生效版本指引）。全局 CLAUDE.md 首轮请求断言包含 `cc-kit-zg` 和核心原则 `zg discovers, rg verifies, source code proves`。
+- 命令入口设计：`cc-kit-zg` 为稳定入口；无冲突时另建 `zg`。已有用户自己的 `zg` 不覆盖。`cc` 会话通过 release `bin/` 前置 PATH 优先解析随包入口；包装脚本用 `readlink -f` 定位真实 payload，并默认 `ZVEC_GREP_MODEL_CACHE`、`ZVEC_GREP_EMBEDDING=local/potion-code-16m-v2`、`ZVEC_GREP_MODE=direct`、`ZVEC_GREP_DEVICE=cpu`。
+
+## 未验证/边界
+
+- 本次断网验收使用仓库既有的失效代理/无效端点测试；未在真正无路由的网络命名空间或虚拟机中复测，按任务规则标为未验证。
+- zvec-grep 二进制目标 glibc 2.28、项目目标 glibc 2.31+；本机 Ubuntu 24.04/glibc 2.39 已运行。未在 Ubuntu 20.04/glibc 2.31 实机复测；其动态依赖还引用 `GLIBCXX_3.4.25`（见 `docs/PLATFORM.md`）。
+- CUDA 插件、其他嵌入模型和远程 embedding 不随包提供；用户显式使用这些功能时需现场提供可达下载源或内网 embedding 服务。
+- 逐个 skill 的真实 Claude 端到端调用和真实内网模型 API 验收仍沿用既有未验证声明。
+
 # 验证结果（2026-11-30，v1.3.0 默认 bypassPermissions）
 
 ## 发布产物

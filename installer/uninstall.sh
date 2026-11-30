@@ -16,7 +16,7 @@ if [ "$yes" -ne 1 ]; then printf 'Uninstall program files from %s? Type yes: ' "
 "$script_dir/stop.sh" >/dev/null 2>&1 || true
 "$script_dir/sync-bundled-tools.sh" remove
 [ -L "$bin_dir/cc" ] && [ "$(readlink -f "$bin_dir/cc")" = "$(readlink -f "$release_root/bin/cc")" ] && rm -f "$bin_dir/cc"
-for link in "$bin_dir/cc-kit-rg" "$bin_dir/rg"; do
+for link in "$bin_dir/cc-kit-rg" "$bin_dir/cc-kit-zg" "$bin_dir/rg" "$bin_dir/zg"; do
   if [ -L "$link" ]; then
     target=$(readlink "$link")
     case "$target" in "$program_root"/*) rm -f "$link";; esac

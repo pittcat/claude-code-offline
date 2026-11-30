@@ -59,3 +59,42 @@ cc_redact_stream() {
 cc_json_escape() {
     python3 -c 'import json,sys; print(json.dumps(sys.stdin.read().rstrip("\n")))'
 }
+
+# Create or refresh kit-owned CLI links for tools present in the active release.
+# Stable cc-kit-* names are managed by the kit. Short names are created only
+# when absent, or refreshed when they already point into this kit installation.
+# Links into the kit are removed when a rollback target no longer contains that
+# tool; user-owned files and external symlinks are left untouched.
+cc_sync_kit_cli_links() {
+    local program_root="$1" bin_dir="$2" force="$3"
+    local tool link target short existing
+    for tool in rg zg; do
+        link="$bin_dir/cc-kit-$tool"
+        target="$program_root/current/bin/$tool"
+        if [ -e "$target" ]; then
+            if [ -e "$link" ] && [ ! -L "$link" ] && [ "$force" -ne 1 ]; then
+                printf 'ERROR: %s exists and is not a symlink (use --force)\n' "$link" >&2
+                return 1
+            fi
+            ln -sfn "$target" "$link"
+        elif [ -L "$link" ]; then
+            existing=$(readlink "$link")
+            case "$existing" in "$program_root"/*) rm -f "$link";; esac
+        fi
+
+        short="$bin_dir/$tool"
+        if [ -e "$target" ]; then
+            if [ ! -e "$short" ] && [ ! -L "$short" ]; then
+                ln -s "$target" "$short"
+            elif [ -L "$short" ]; then
+                existing=$(readlink "$short")
+                case "$existing" in "$program_root"/*) ln -sfn "$target" "$short";; esac
+            else
+                cc_warn "$short already exists; leaving it untouched (use cc-kit-$tool for the bundled tool)"
+            fi
+        elif [ -L "$short" ]; then
+            existing=$(readlink "$short")
+            case "$existing" in "$program_root"/*) rm -f "$short";; esac
+        fi
+    done
+}

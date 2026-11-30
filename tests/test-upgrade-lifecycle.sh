@@ -80,7 +80,11 @@ set -e
 grep -q 'archive checksum mismatch' "$tmp/upgrade-mismatch.err"
 [ ! -e "$CC_OFFLINE_PROGRAM_ROOT/releases/$good_version" ]
 
+rm -f "$CC_OFFLINE_BIN_DIR/cc-kit-zg" "$CC_OFFLINE_BIN_DIR/zg"
 "$CC_OFFLINE_PROGRAM_ROOT/current/scripts/upgrade.sh" "$tmp/cc-offline-kit-$good_version.tar.gz" >"$tmp/upgrade-good.out"
+[ -L "$CC_OFFLINE_BIN_DIR/cc-kit-zg" ]
+[ "$("$CC_OFFLINE_BIN_DIR/cc-kit-zg" --version | head -n1)" = '0.3.1' ]
+if [ -L "$CC_OFFLINE_BIN_DIR/zg" ]; then [ "$("$CC_OFFLINE_BIN_DIR/zg" --version | head -n1)" = '0.3.1' ]; fi
 current=$(readlink -f "$CC_OFFLINE_PROGRAM_ROOT/current")
 case "$current" in */releases/"$good_version") ;; *) echo "upgrade did not switch current: $current" >&2; exit 1 ;; esac
 [ -f "$CC_OFFLINE_CONFIG_HOME/config.env" ]

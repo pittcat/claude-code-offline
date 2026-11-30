@@ -166,12 +166,23 @@ if [ -d "$skills_target_root" ]; then
     done < <(find "$skills_target_root" -mindepth 1 -maxdepth 1 -type d -print 2>/dev/null | sort)
 fi
 
+# zg validates its immutable model artifacts in a writable per-user cache and
+# then writes tokenizer metadata/completion markers there. Copy the small bundled
+# code model without deleting any additional models the user may have cached.
+zg_model_src="$release_root/vendor/zvec-grep/model-cache"
+zg_model_dest="$config_home/zvec-grep-model-cache"
+if [ -d "$zg_model_src" ]; then
+    mkdir -p "$zg_model_dest"
+    cp -a "$zg_model_src/." "$zg_model_dest/"
+fi
+
 {
     printf 'version=%s\n' "$version"
     printf 'claude_config_dir=%s\n' "$claude_config_dir"
     printf 'skills:\n'
     cat "$names_file"
     if [ -f "$component_manifest" ]; then printf 'component_manifest=%s\n' "$component_manifest"; fi
+    if [ -d "$zg_model_src" ]; then printf 'zvec_grep_model_cache=%s\n' "$zg_model_dest"; fi
 } >"$state_file"
 chmod 600 "$state_file" 2>/dev/null || true
 sync_claude_md install

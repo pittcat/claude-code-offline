@@ -49,7 +49,7 @@ sudo ./install.sh --admin
 安装和升级会同步以下内容：
 
 - 38 个 Compound Engineering skills 与 8 个 Effective HTML skills，复制到 `CLAUDE_CONFIG_DIR`（未设置时为 `CC_OFFLINE_CONFIG_HOME`，默认 `~/.config/cc-offline-kit`）下的 `skills/<name>/`。
-- 命令目录中的 `cc-kit-rg`；若 `rg` 不存在则同时创建 `rg` 链接。已有用户自己的 `rg` 不会被覆盖。
+- 命令目录中的 `cc-kit-rg` 与 `cc-kit-zg`；若 `rg`/`zg` 不存在则同时创建同名链接。已有用户自己的 `rg`/`zg` 不会被覆盖。zvec-grep 语义搜索使用安装时同步到 `zvec-grep-model-cache/` 的随包 `local/potion-code-16m-v2` 模型；只有用户明确要求时才应执行 `zg --index` 创建或重建工作区索引。
 - 同一 Claude 配置目录下全局 `CLAUDE.md` 的 `<!-- BEGIN CC-OFFLINE-KIT-TOOLS -->` / `<!-- END CC-OFFLINE-KIT-TOOLS -->` 区段。文件缺失时创建；已有文件只替换本 kit 区段，区段外内容保留。重复安装不会复制出第二份。
 
 skills 目录由 kit 托管（目录内有 `.cc-offline-kit-managed`），升级会整体替换；不要直接编辑这些副本。若目标目录已有同名用户 skill，安装会在复制 release 前拒绝，避免覆盖用户内容。卸载只删除带该标记的 skill 副本、kit CLI 链接和托管区段。

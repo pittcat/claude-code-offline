@@ -28,6 +28,27 @@ printf 'needle-line\n' >"$tmp/search-sample.txt"
 if [ -L "$CC_OFFLINE_BIN_DIR/rg" ]; then
   (cd /tmp && "$CC_OFFLINE_BIN_DIR/rg" --version | head -n1 | grep -q 'ripgrep 16.0.0')
 fi
+[ -x "$CC_OFFLINE_BIN_DIR/cc-kit-zg" ]
+zg_version=$(cd /tmp && "$CC_OFFLINE_BIN_DIR/cc-kit-zg" --version | head -n1)
+[ "$zg_version" = '0.3.1' ]
+(cd /tmp && "$CC_OFFLINE_BIN_DIR/cc-kit-zg" --rg -n 'needle-line' "$tmp/search-sample.txt" | grep -q 'needle-line')
+if [ -L "$CC_OFFLINE_BIN_DIR/zg" ]; then
+  (cd /tmp && "$CC_OFFLINE_BIN_DIR/zg" --version | head -n1 | grep -qx '0.3.1')
+fi
+model_file="$CC_OFFLINE_CONFIG_HOME/zvec-grep-model-cache/model2vec/minishlab--potion-code-16M-v2/e9d2a44ca6a05ac6685f3b23709ea57eb7352d5b/model.safetensors"
+tokenizer_file="$CC_OFFLINE_CONFIG_HOME/zvec-grep-model-cache/model2vec/minishlab--potion-code-16M-v2/e9d2a44ca6a05ac6685f3b23709ea57eb7352d5b/tokenizer/tokenizer.json"
+[ -f "$model_file" ]
+[ -f "$tokenizer_file" ]
+mkdir -p "$tmp/zg-work"
+cat >"$tmp/zg-work/main.py" <<'EOF'
+def connect_database(host, port):
+    return open_connection(host, port)
+
+def open_connection(host, port):
+    return (host, port)
+EOF
+(cd "$tmp/zg-work" && "$CC_OFFLINE_BIN_DIR/cc-kit-zg" --index >/dev/null)
+(cd "$tmp/zg-work" && "$CC_OFFLINE_BIN_DIR/cc-kit-zg" 'database connection' --limit 1 | grep -q 'connect_database')
 
 # All selected upstream skills are copied with structure, marker ownership, and executable bits.
 skill_count=$(find "$CC_OFFLINE_CONFIG_HOME/skills" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')
@@ -46,6 +67,9 @@ skill_count=$(find "$CC_OFFLINE_CONFIG_HOME/skills" -mindepth 1 -maxdepth 1 -typ
 grep -q '/ce-plan' "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md"
 grep -q '/html-prototype' "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md"
 grep -q 'cc-kit-rg' "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md"
+grep -q 'cc-kit-zg' "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md"
+grep -q 'Code Search Strategy' "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md"
+grep -q 'zg discovers, rg verifies, source code proves' "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md"
 
 # Reinstall refreshes managed content without duplicating the section or user text.
 (unset CLAUDE_CONFIG_DIR; "$stage/scripts/install.sh" --user >/dev/null)
@@ -79,6 +103,7 @@ grep -q 'user-owned html skill' "$conflict_tmp/config/skills/html/SKILL.md"
 [ ! -e "$CC_OFFLINE_PROGRAM_ROOT" ]
 [ ! -e "$CC_OFFLINE_BIN_DIR/cc" ]
 [ ! -e "$CC_OFFLINE_BIN_DIR/cc-kit-rg" ]
+[ ! -e "$CC_OFFLINE_BIN_DIR/cc-kit-zg" ]
 [ ! -d "$CC_OFFLINE_CONFIG_HOME/skills/ce-plan" ]
 [ "$(grep -c 'BEGIN CC-OFFLINE-KIT-TOOLS' "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md")" = 0 ]
 [ "$(grep -c 'KEEP-THIS-USER-LINE-7f3a91' "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md")" = 1 ]

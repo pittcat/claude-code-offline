@@ -23,6 +23,16 @@ export PIP_EXTRA_INDEX_URL=http://127.0.0.1:9/simple
 export NPM_CONFIG_REGISTRY=http://127.0.0.1:9/npm
 
 "$stage/scripts/install.sh" --user >/dev/null
+mkdir -p "$tmp/zg-work"
+cat >"$tmp/zg-work/main.py" <<'EOF'
+def connect_database(host, port):
+    return open_connection(host, port)
+
+def open_connection(host, port):
+    return (host, port)
+EOF
+(cd "$tmp/zg-work" && "$CC_OFFLINE_BIN_DIR/cc-kit-zg" --index >/dev/null)
+(cd "$tmp/zg-work" && "$CC_OFFLINE_BIN_DIR/cc-kit-zg" 'database connection' --limit 1 | grep -q 'connect_database')
 printf 'offline-test-key\n' >"$tmp/upstream.key"
 chmod 600 "$tmp/upstream.key"
 "$CC_OFFLINE_PROGRAM_ROOT/current/scripts/configure.sh" --non-interactive \
