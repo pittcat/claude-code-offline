@@ -19,6 +19,12 @@ Every bundled skill or CLI must ship with a short entry explaining when Claude s
 
 Maintain `COMPONENTS.md` in the repository root as the project's inventory of added skills and CLIs. Update it with each verified addition, upgrade, or removal and consult it when asked what the project includes. Keep this inventory in Git. The intranet package carries the global Claude usage instructions described above.
 
+## Component Lifecycle: Addition, Upgrade, and Removal
+
+Adding, upgrading, and removing a component are symmetric lifecycle operations, and a removal is not done until all four sides are covered: the build (drop the component's pins, fetch, stage-copy, verify, and license steps plus its `builder/generate-tool-guide.py` guidance), the installer (target-machine entries must be reclaimed, not just absent from the new package), the global instructions (dropped components must fall out of the regenerated `CLAUDE.md` section), and acceptance (install the old version, upgrade to the removing release, and confirm the component's skill directories and command links are gone while everything else still works).
+
+The installer reclaims target-machine entries declaratively, so adding or removing a component must not require per-tool edits in `installer/` or `scripts/`: skill directories are garbage-collected by their `.cc-offline-kit-managed` marker when they leave the release's skill manifest, and command-directory links are garbage-collected against the release's `vendor/bundled-tools/cli-tools.txt`, which the build generates from the bundled-tools bin directory. Component data written into the user's configuration directory (caches, models) is retained by default; a removal that should purge it must say so in the delivery notes with explicit paths. Rollback to a release that still ships the component restores it — removal becomes irreversible only once old releases are pruned. The `package-for-intranet` skill documents the full workflow.
+
 ## Build and Test
 
 - `make check` validates the build host and its dependencies.

@@ -60,15 +60,49 @@ cc_json_escape() {
     python3 -c 'import json,sys; print(json.dumps(sys.stdin.read().rstrip("\n")))'
 }
 
+# Print the CLI tool names exposed by a release root, one per line. Releases
+# carry an explicit vendor/bundled-tools/cli-tools.txt generated at build time.
+# Releases predating that file are inferred from bin/ contents excluding the
+# launcher binaries, which matches every historical layout.
+cc_kit_cli_tools() {
+    local release_root="$1"
+    local list_file="$release_root/vendor/bundled-tools/cli-tools.txt"
+    local entry base
+    if [ -f "$list_file" ]; then
+        sed '/^[[:space:]]*$/d' "$list_file"
+    elif [ -d "$release_root/bin" ]; then
+        for entry in "$release_root/bin"/*; do
+            [ -f "$entry" ] || continue
+            base=$(basename -- "$entry")
+            case "$base" in cc|claude) continue ;; esac
+            printf '%s\n' "$base"
+        done
+    fi
+}
+
+cc_cli_tool_listed() {
+    local tools="$1" tool="$2"
+    printf '%s\n' "$tools" | grep -Fqx -- "$tool"
+}
+
 # Create or refresh kit-owned CLI links for tools present in the active release.
 # Stable cc-kit-* names are managed by the kit. Short names are created only
 # when absent, or refreshed when they already point into this kit installation.
-# Links into the kit are removed when a rollback target no longer contains that
-# tool; user-owned files and external symlinks are left untouched.
+# cc-kit-* links into this kit whose tool is no longer exposed by the active
+# release are removed together with their in-kit short link, so dropping a CLI
+# from a newer release cleans up on upgrade. User-owned files and external
+# symlinks are left untouched.
 cc_sync_kit_cli_links() {
     local program_root="$1" bin_dir="$2" force="$3"
-    local tool link target short existing
-    for tool in rg zg; do
+    local tool link target short existing entry
+    local tools
+    tools=$(cc_kit_cli_tools "$program_root/current")
+    while IFS= read -r tool; do
+        [ -n "$tool" ] || continue
+        printf '%s' "$tool" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9._-]*$' || {
+            printf 'ERROR: unsafe CLI tool name in release: %s\n' "$tool" >&2
+            return 1
+        }
         link="$bin_dir/cc-kit-$tool"
         target="$program_root/current/bin/$tool"
         if [ -e "$target" ]; then
@@ -79,7 +113,7 @@ cc_sync_kit_cli_links() {
             ln -sfn "$target" "$link"
         elif [ -L "$link" ]; then
             existing=$(readlink "$link")
-            case "$existing" in "$program_root"/*) rm -f "$link";; esac
+            case "$existing" in "$program_root"/*) rm -f "$link" ;; esac
         fi
 
         short="$bin_dir/$tool"
@@ -88,13 +122,50 @@ cc_sync_kit_cli_links() {
                 ln -s "$target" "$short"
             elif [ -L "$short" ]; then
                 existing=$(readlink "$short")
-                case "$existing" in "$program_root"/*) ln -sfn "$target" "$short";; esac
+                case "$existing" in "$program_root"/*) ln -sfn "$target" "$short" ;; esac
             else
                 cc_warn "$short already exists; leaving it untouched (use cc-kit-$tool for the bundled tool)"
             fi
         elif [ -L "$short" ]; then
             existing=$(readlink "$short")
-            case "$existing" in "$program_root"/*) rm -f "$short";; esac
+            case "$existing" in "$program_root"/*) rm -f "$short" ;; esac
+        fi
+    done <<EOF
+$tools
+EOF
+
+    # Garbage-collect cc-kit-* links into this installation whose tool the
+    # active release no longer exposes (dropped component or rollback target).
+    for entry in "$bin_dir"/cc-kit-*; do
+        [ -L "$entry" ] || continue
+        existing=$(readlink "$entry")
+        case "$existing" in "$program_root"/*) ;; *) continue ;; esac
+        tool=${entry##*/cc-kit-}
+        cc_cli_tool_listed "$tools" "$tool" && continue
+        rm -f "$entry"
+        short="$bin_dir/$tool"
+        if [ -L "$short" ]; then
+            existing=$(readlink "$short")
+            case "$existing" in "$program_root"/*) rm -f "$short" ;; esac
+        fi
+    done
+}
+
+# Remove every cc-kit-* link pointing into this installation along with its
+# in-kit short link. Used by uninstall; user-owned files are never touched.
+cc_remove_kit_cli_links() {
+    local program_root="$1" bin_dir="$2"
+    local entry existing tool short
+    for entry in "$bin_dir"/cc-kit-*; do
+        [ -L "$entry" ] || continue
+        existing=$(readlink "$entry")
+        case "$existing" in "$program_root"/*) ;; *) continue ;; esac
+        tool=${entry##*/cc-kit-}
+        rm -f "$entry"
+        short="$bin_dir/$tool"
+        if [ -L "$short" ]; then
+            existing=$(readlink "$short")
+            case "$existing" in "$program_root"/*) rm -f "$short" ;; esac
         fi
     done
 }

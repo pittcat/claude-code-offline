@@ -54,6 +54,8 @@ sudo ./install.sh --admin
 
 skills 目录由 kit 托管（目录内有 `.cc-offline-kit-managed`），升级会整体替换；不要直接编辑这些副本。若目标目录已有同名用户 skill，安装会在复制 release 前拒绝，避免覆盖用户内容。卸载只删除带该标记的 skill 副本、kit CLI 链接和托管区段。
 
+组件移除随升级生效：新 release 不再包含的 skill 目录会按标记回收，`cc-kit-*` 链接和指向本 kit 的短链接按新 release 的 `vendor/bundled-tools/cli-tools.txt` 回收，全局指引区段重新生成后不再提及该组件。组件写入配置目录的缓存和数据（如 zvec-grep 模型缓存）默认保留，需要清除时按交付说明手动删除。回滚到仍含该组件的旧 release 会恢复组件和入口。
+
 ## 配置
 
 `configure.sh` 交互模式会先读取 API base 与 key，然后用随包 Python 探测上游 `/models`：

@@ -25,6 +25,14 @@ printf 'ripgrep: %s\n' "$rg_version"
 zg_version=$("$bundled_tools/zvec-grep/bin/zg" --version 2>&1 | head -n1)
 [ "$zg_version" = "$ZVEC_GREP_VERSION" ] || cc_die "zvec-grep version mismatch: $zg_version"
 printf 'zvec-grep: %s\n' "$zg_version"
+
+# cli-tools.txt is the installer's source of truth for CLI entrypoint links; it
+# must list exactly the programs shipped in the bundled-tools bin directory.
+[ -f "$bundled_tools/cli-tools.txt" ] || cc_die 'missing artifact: cli-tools.txt'
+bin_listing=$(find "$bundled_tools/bin" -mindepth 1 -maxdepth 1 -type f -printf '%f\n' | sort)
+listed=$(sort "$bundled_tools/cli-tools.txt")
+[ "$bin_listing" = "$listed" ] || cc_die "cli-tools.txt does not match bin contents: bin=($bin_listing) listed=($listed)"
+printf 'cli tools: %s\n' "$(paste -sd' ' "$bundled_tools/cli-tools.txt")"
 skill_count=$(wc -l <"$bundled_tools/skill-manifest.txt" | tr -d ' ')
 [ "$skill_count" -eq 46 ] || cc_die "unexpected bundled skill count: $skill_count"
 printf 'bundled skills: %s\n' "$skill_count"

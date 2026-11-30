@@ -39,9 +39,7 @@ fi
 "$release_dir/scripts/sync-bundled-tools.sh" install
 ln -sfn "$release_dir" "$program_root/current"
 ln -sfn "$program_root/current/bin/cc" "$launcher"
-kit_rg="$bin_dir/cc-kit-rg"
-kit_zg="$bin_dir/cc-kit-zg"
 cc_sync_kit_cli_links "$program_root" "$bin_dir" "$force" || cc_die 'cannot install bundled CLI links'
 chmod 700 "$config_home" 2>/dev/null || true
-printf 'installed version=%s program=%s config=%s state=%s launcher=%s rg=%s zg=%s\n' "$version" "$program_root" "$config_home" "$state_home" "$launcher" "$kit_rg" "$kit_zg"
+printf 'installed version=%s program=%s config=%s state=%s launcher=%s cli_tools=%s\n' "$version" "$program_root" "$config_home" "$state_home" "$launcher" "$(cc_kit_cli_tools "$program_root/current" | paste -sd, -)"
 case ":$PATH:" in *":$bin_dir:"*) ;; *) cc_warn "$bin_dir is not on PATH";; esac

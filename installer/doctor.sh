@@ -6,9 +6,15 @@ fail=0; out=''
 check(){ local name="$1"; shift; if "$@" >/dev/null 2>&1; then out+="ok   $name"$'\n'; else out+="FAIL $name"$'\n'; fail=1; fi; }
 check platform "$script_dir/detect-platform.sh"; check dependencies "$script_dir/check-dependencies.sh"
 if [ -x "$release_root/bin/claude" ]; then out+="ok   claude binary: $("$release_root/bin/claude" --version 2>/dev/null | head -n1)"$'\n'; else out+="FAIL claude binary"$'\n'; fail=1; fi
-if [ -x "$release_root/bin/rg" ]; then out+="ok   bundled ripgrep: $("$release_root/bin/rg" --version 2>/dev/null | head -n1)"$'\n'; else out+="FAIL bundled ripgrep"$'\n'; fail=1; fi
-if [ -x "$release_root/bin/zg" ]; then out+="ok   bundled zvec-grep: $("$release_root/bin/zg" --version 2>/dev/null | head -n1)"$'\n'; else out+="FAIL bundled zvec-grep"$'\n'; fail=1; fi
-if [ -f "$release_root/vendor/zvec-grep/model-cache/model2vec/minishlab--potion-code-16M-v2/e9d2a44ca6a05ac6685f3b23709ea57eb7352d5b/model.safetensors" ]; then out+="ok   zvec-grep bundled code model"$'\n'; else out+="FAIL zvec-grep bundled code model"$'\n'; fail=1; fi
+while IFS= read -r cli_tool; do
+  [ -n "$cli_tool" ] || continue
+  if [ -x "$release_root/bin/$cli_tool" ]; then out+="ok   bundled CLI $cli_tool: $("$release_root/bin/$cli_tool" --version 2>/dev/null | head -n1)"$'\n'; else out+="FAIL bundled CLI $cli_tool missing: $release_root/bin/$cli_tool"$'\n'; fail=1; fi
+done <<EOF
+$(cc_kit_cli_tools "$release_root")
+EOF
+if [ -d "$release_root/vendor/zvec-grep" ]; then
+  if [ -f "$release_root/vendor/zvec-grep/model-cache/model2vec/minishlab--potion-code-16M-v2/e9d2a44ca6a05ac6685f3b23709ea57eb7352d5b/model.safetensors" ]; then out+="ok   zvec-grep bundled code model"$'\n'; else out+="FAIL zvec-grep bundled code model"$'\n'; fail=1; fi
+fi
 claude_config_dir="${CLAUDE_CONFIG_DIR:-$config_home}"
 if [ -f "$release_root/vendor/bundled-tools/skill-manifest.txt" ]; then
   expected_skills=$(wc -l <"$release_root/vendor/bundled-tools/skill-manifest.txt" | tr -d ' ')

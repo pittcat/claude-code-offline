@@ -1,6 +1,6 @@
 ---
 name: package-for-intranet
-description: 按用户给的 GitHub 仓库、release 或子目录链接和使用要求，在联网机为本项目制作内网可安装的 Claude Code skill、CLI 工具及配套配置，并验证离线安装和实际调用。
+description: 按用户给的 GitHub 仓库、release 或子目录链接和使用要求，在联网机为本项目制作内网可安装的 Claude Code skill、CLI 工具及配套配置，并验证离线安装和实际调用；也覆盖组件升级与移除的打包生命周期。
 ---
 
 # 制作内网工具包
@@ -30,6 +30,15 @@ description: 按用户给的 GitHub 仓库、release 或子目录链接和使用
 每次打包都根据本次实际选入的 skill 和 CLI 生成随包指引。每项写明用途、Claude 何时选用它，以及安装后的 skill 名或可运行的 CLI 示例。组件改名、移除或调用方式变化时同步更新指引。
 
 在内网安装和升级入口，把指引同步到目标用户的全局 `CLAUDE.md`。沿用 `installer/cc.sh` 的目录优先级：先取非空的 `CLAUDE_CONFIG_DIR`，再取 `CC_OFFLINE_CONFIG_HOME`，默认文件为 `~/.config/cc-offline-kit/CLAUDE.md`。文件缺失时创建，已有文件仅更新本 kit 用固定起止标记管理的区段，保留区段外的原文。独立交付的工具包使用自己的区段，避免替换其他包的指引。重复安装只保留一份；升级回滚时恢复与生效版本一致的指引。
+
+## 移除组件
+
+移除是与新增对称的生命周期操作。交付物是一个不再包含该组件的新版本发行包；移除通过内网用户升级生效，不存在单独推送的"卸载补丁"。开始前先确认三件事：移除哪个组件、是永久移除还是临时下线、该组件在目标机上的数据和缓存（模型、索引、工作区文件）保留还是清除。
+
+1. 构建侧清理。删除 `builder/pins.env` 中该组件的版本和校验条目、`builder/fetch-bundled-tools.sh` 的拉取/校验/复制步骤、`builder/package.sh` 中对应的 stage 复制行、`builder/verify-artifacts.sh` 的专属检查，以及 licenses 复制逻辑中不再需要的许可证。组件在 `builder/generate-tool-guide.py` 中的指引文案一并移除；该脚本对缺失组件会直接报错，不要绕过。共享依赖只有在其余组件都不再引用时才允许删除。从干净构建目录重新构建，确认包内无该组件残留文件。
+2. 目标机清理由 kit 机制完成，移除方只需验证而不需要新写代码：skill 目录在安装/升级同步时按 `.cc-offline-kit-managed` 标记回收不在新 manifest 中的条目；CLI 的 `cc-kit-*` 链接和指向 kit 的短链接按 release 内 `vendor/bundled-tools/cli-tools.txt` 回收，因此新增或移除 CLI 只需改构建侧，安装器无需逐工具编辑；全局 `CLAUDE.md` 指引区段按新生效的 guide 全量重建，被移除组件的条目自动消失。组件写入用户配置目录的缓存和数据（例如 zvec-grep 的模型缓存）默认保留；若确认要清除，在交付说明中给出明确的手动删除路径，不要静默删除用户目录内容。
+3. 回滚语义要在交付说明中写明：回滚到仍含该组件的旧 release 会恢复该组件及其入口，移除只有在旧 release 被清理后才不可逆。升级失败后自动回滚同样会恢复旧版组件，这是预期行为而不是移除失败。
+4. 移除场景验收在"安装和功能验证"之外追加：先安装含该组件的旧版，再升级到移除版——该组件的 skill 目录、`cc-kit-*` 入口和短链接均不存在，全局 `CLAUDE.md` 区段不再提及；其余组件的入口和功能冒烟通过，重点验证与其共享依赖的组件未受影响；回滚到旧版后组件按预期恢复且入口可用。`tests/test-upgrade-lifecycle.sh` 的 drop 场景是这一路径的回归参考。
 
 ## 验收和交付
 

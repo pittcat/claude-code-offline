@@ -1,6 +1,6 @@
 # 项目组件清单
 
-当前 kit 版本为 `1.4.0`。通过本项目打包流程添加的扩展 skill 和 CLI 共 **48 项**（46 个 skill + 2 个 CLI）。Claude Code、适配器及基础运行时的版本见 `builder/pins.env`；构建事实以包内 `vendor/bundled-tools/component-manifest.json` 为准。本清单已按 v1.4.0 最终包和 `docs/VERIFICATION-RESULTS.md` 的验证记录同步。
+当前 kit 版本为 `1.5.0`。通过本项目打包流程添加的扩展 skill 和 CLI 共 **48 项**（46 个 skill + 2 个 CLI）。Claude Code、适配器及基础运行时的版本见 `builder/pins.env`；构建事实以包内 `vendor/bundled-tools/component-manifest.json` 为准。本清单已按 v1.5.0 最终包和 `docs/VERIFICATION-RESULTS.md` 的验证记录同步。
 
 ## Skill 包分组
 

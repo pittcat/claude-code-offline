@@ -1,3 +1,25 @@
+# 验证结果（2026-11-30，v1.5.0 CLI 入口生命周期 declarative 化）
+
+## 发布产物
+
+- `dist/cc-offline-kit-linux-x86_64-v1.5.0.tar.gz`：459MiB，SHA256 `c29c054889d89d5f50c36cf782f3b608d8af52aed7c561b373a83cf2a4623f19`（`sha256sum -c` 通过）。
+- 解压到空目录后在包根执行 `bash scripts/checksum.sh verify .`：退出码 0。包内 `vendor/bundled-tools/cli-tools.txt` 内容为 `rg`/`zg`，与 `bin/` 实际 CLI 一致；`component-manifest.json` 含 `cli_tools: [rg, zg]` 与 46 个 skills 记录。
+
+## v1.5.0 变更与已通过项
+
+变更：CLI 命令入口改为 declarative 管理。构建期从 bundled-tools bin 目录生成 `cli-tools.txt` 随包携带；安装/升级/回滚按生效 release 的该清单创建 `cc-kit-*` 与短链接，并回收不在清单内、指向本 kit 的失效链接；卸载按扫描回收全部 kit CLI 链接。新增或移除 CLI 不再需要编辑 `installer/`/`scripts/` 硬编码。组件清单不变（46 skills + ripgrep + zvec-grep）。`package-for-intranet` skill 增加移除组件章节，AGENTS.md 增加组件生命周期要求。
+
+- `make build` 通过；`make verify` 通过，新增 `cli-tools.txt` 与 bin 目录一致性校验（输出 `cli tools: rg zg`）。
+- `tests/test-upgrade-lifecycle.sh` 通过，新增场景：安装含 zg 旧版后升级到移除 zg 的变体 release，`cc-kit-zg`/`zg` 链接被回收而 `cc-kit-rg` 保留可用；坏版本回滚后 `cc-kit-zg` 不复活、指引与生效版本一致；卸载后 `cc-kit-rg`/`rg` 链接一并清除。
+- legacy fallback 手动验证通过：无 `cli-tools.txt` 的旧 release 布局从 `bin/` 推断工具清单（排除 `cc`/`claude`），不在清单的 `cc-kit-zg`/`zg` 链接被回收，`rg` 链接保留。
+- `make test` 通过；`tests/test-offline-install.sh` 通过（失效代理/无效端点下离线安装与首次 zg 索引/搜索正常）。
+
+## 未验证/边界
+
+- 断网验收沿用失效代理/无效端点测试，未在真正无路由的网络命名空间或虚拟机中复测，按任务规则标为未验证。
+- 本变更不改组件内容，v1.4.0 的平台兼容性（glibc/GLIBCXX）与上游校验结论继续有效；Ubuntu 20.04 实机复测仍为未验证。
+- 组件移除的完整端到端（真实从构建侧删除一个组件并重打包）以 lifecycle 测试的合成 drop-zg 变体覆盖；未单独执行一次真实组件移除发版。
+
 # 验证结果（2026-11-30，v1.4.0 zvec-grep 与本地代码搜索模型）
 
 ## 发布产物

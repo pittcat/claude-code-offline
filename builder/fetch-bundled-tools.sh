@@ -145,6 +145,17 @@ chmod 644 "$zg_model_cache/model.safetensors" "$zg_model_cache/tokenizer/tokeniz
 cp builder/zg-wrapper.sh "$artifacts/bin/zg"
 chmod 755 "$artifacts/bin/zg"
 
+# Every program in artifacts/bin is exposed as a kit CLI entrypoint at install
+# time (a stable cc-kit-<name> link plus an optional short link). The installed
+# release carries this list so upgrades can garbage-collect links for tools
+# that a newer release no longer ships. Adding or removing a CLI here is enough;
+# the installer scripts need no per-tool edits.
+: >"$artifacts/cli-tools.txt"
+for cli_bin in "$artifacts/bin"/*; do
+    [ -f "$cli_bin" ] || continue
+    basename -- "$cli_bin" >>"$artifacts/cli-tools.txt"
+done
+
 # Compound Engineering: the Claude plugin distribution is its root skills/ tree.
 compound_archive="$downloads/compound-engineering-$COMPOUND_ENGINEERING_VERSION-$COMPOUND_ENGINEERING_COMMIT.tar.gz"
 fetch_archive "$COMPOUND_ENGINEERING_URL" "$COMPOUND_ENGINEERING_SHA256" "$compound_archive"
@@ -191,6 +202,9 @@ python3 - "$index_tmp" "$artifacts/skill-index.json" "$artifacts/component-manif
 import json, sys, time
 from pathlib import Path
 index_tsv, skill_index_out, manifest_out = map(Path, sys.argv[1:4])
+cli_tools = sorted(
+    line for line in (index_tsv.parent / 'cli-tools.txt').read_text(encoding='utf-8').splitlines() if line.strip()
+)
 (ce_version, ce_commit, ce_url, ce_sha,
  eh_version, eh_commit, eh_url, eh_sha,
  rg_version, rg_url, rg_sha,
@@ -268,13 +282,14 @@ components = {
         },
     },
 }
-index = {'collections': collections, 'components': components, 'skills': skills}
+index = {'collections': collections, 'components': components, 'cli_tools': cli_tools, 'skills': skills}
 skill_index_out.write_text(json.dumps(index, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
 manifest = {
     'component': 'bundled-user-tools',
     'generated_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
     'collections': collections,
     'components': components,
+    'cli_tools': cli_tools,
     'skill_count': len(skills),
     'skills': skills,
 }
