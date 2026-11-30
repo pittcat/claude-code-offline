@@ -11,7 +11,8 @@ if grep -R -I -n -E 'sk-[A-Za-z0-9._-]{12,}' "$stage/config" "$stage/adapter" "$
     cc_die 'possible literal secret in package text files'
 fi
 
-python3 - "$stage" "$(cat VERSION)" <<'PY'
+if [ -f "$stage/VERSION" ]; then manifest_version=$(cat "$stage/VERSION"); else manifest_version=$(cat VERSION); fi
+python3 - "$stage" "$manifest_version" <<'PY'
 import hashlib, json, os, socket, sys, time
 from pathlib import Path
 stage = Path(sys.argv[1])

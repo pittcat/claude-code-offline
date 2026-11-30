@@ -21,6 +21,8 @@ test:
 	tests/test-builder.sh
 	tests/test-config.sh
 	tests/test-offline.sh
+	tests/test-security.sh
+	tests/test-install-failures.sh
 
 clean:
 	rm -rf build

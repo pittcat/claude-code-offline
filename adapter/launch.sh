@@ -39,7 +39,15 @@ if [ ! -f "$marker" ] || [ "$(cat "$marker" 2>/dev/null || true)" != "$requireme
 fi
 
 adapter_host="${ADAPTER_HOST:-127.0.0.1}"
-export NO_PROXY="127.0.0.1,localhost${NO_PROXY:+,$NO_PROXY}"
-export no_proxy="$NO_PROXY"
+# Preserve the deployment proxy policy for the explicitly configured upstream,
+# while preventing LiteLLM background catalog/release fetches from creating egress.
+export LITELLM_OFFLINE_MODE=true
+export LITELLM_LOCAL_MODEL_COST_MAP=true
+export LITELLM_LOCAL_BLOG_POSTS=true
+export LITELLM_DISABLE_LATEST_RELEASE_CHECK=true
 
-exec "$venv/bin/litellm" --config "$config_file" --host "$adapter_host" --port "${ADAPTER_PORT:-4000}"
+litellm_args=(--config "$config_file" --host "$adapter_host" --port "${ADAPTER_PORT:-4000}")
+if [ -n "${UPSTREAM_TIMEOUT_SECONDS:-}" ]; then
+    litellm_args+=(--request_timeout "$UPSTREAM_TIMEOUT_SECONDS")
+fi
+exec "$venv/bin/litellm" "${litellm_args[@]}"

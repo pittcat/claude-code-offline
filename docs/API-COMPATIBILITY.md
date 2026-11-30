@@ -64,13 +64,23 @@ use_chat_completions_url_for_anthropic_messages: true
 
 这不是文本层伪验证，而是文件读取、编辑和测试闭环证据。可重复测试入口：`tests/test-agent-workflow.sh`。
 
+## 错误与超时行为
+
+2026-11-30 对真实上游补充验证：
+
+- 错误上游 key：HTTP 401，`Authentication Error, Invalid proxy server token passed`。
+- 错误模型：HTTP 403，错误消息列出当前 team 可访问模型。
+- 慢上游超时：adapter 配置 `UPSTREAM_TIMEOUT_SECONDS=2` 后，慢 fake upstream 触发 LiteLLM `APITimeoutError`，Anthropic Messages 端点返回 HTTP 408，错误消息包含 `Request timed out` 与 timeout 值。LiteLLM 可能按内部策略重试，端到端耗时可高于单次 timeout；不能把 timeout 当作硬性总时延保证。
+- 本地 adapter 错误 key 仍可能返回 LiteLLM `no_db_connection`/HTTP 400，而不是理想 401/403；这是已知适配层缺陷，不影响正确 key 的正常链路。
+- 429、5xx、断流重连、并发限流仍未做完整矩阵验证。
+
 ## 明确未验证/不支持声明
 
 以下能力尚未验证，不得对外声称支持：
 
 - 上下文长度与超限错误语义
 - 最大输出 token 边界
-- 429、5xx、上游超时到 Anthropic error 的映射
+- 429、5xx 到 Anthropic error 的完整映射
 - 图片/多模态输入
 - prompt caching
 - thinking 的完整签名、加密、回放和预算语义
@@ -80,4 +90,4 @@ use_chat_completions_url_for_anthropic_messages: true
 
 ## 代理环境注意
 
-本机曾出现 adapter `/v1/messages` 初次连接 `RemoteDisconnected`，随后通过显式 `NO_PROXY=127.0.0.1,localhost` 和健康等待后成功。工程复测确认两类独立问题：直连本机时必须显式处理 localhost no_proxy；同时若 Claude Code 继承用户目录中大量 MCP/plugin/customization，可能出现启动慢或请求未到达 adapter。产品 launcher 因此默认使用 `CLAUDE_CONFIG_DIR=$CC_OFFLINE_CONFIG_HOME` 做受控隔离，并设置 `DISABLE_TELEMETRY=1`、`DISABLE_ERROR_REPORTING=1`、`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`。
+本机曾出现 adapter `/v1/messages` 初次连接 `RemoteDisconnected`，随后通过显式 `NO_PROXY` 和健康等待后成功。工程复测确认两类独立问题：直连本机时必须显式处理 localhost no_proxy；同时若 Claude Code 继承用户目录中大量 MCP/plugin/customization，可能出现启动慢或请求未到达 adapter。产品 launcher 因此默认使用 `CLAUDE_CONFIG_DIR=$CC_OFFLINE_CONFIG_HOME` 做受控隔离，并设置 `DISABLE_TELEMETRY=1`、`DISABLE_ERROR_REPORTING=1`、`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`。adapter 保留部署环境的代理策略访问显式配置的上游，并启用 LiteLLM offline mode 阻止 LiteLLM 后台目录/release 外联；该边界由 `tests/test-adapter-offline-env.sh` 验证。

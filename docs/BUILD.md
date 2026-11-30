@@ -13,6 +13,7 @@ make check   # 主机检查
 make fetch   # 下载固定版本组件并准备 wheelhouse
 make verify  # 严格离线 venv 安装验证
 make build   # 全流程构建并打包
+make test    # 静态、checksum、离线安装失败模式测试（需先 build）
 FORCE=1 make build  # 覆盖同名 dist tar.gz
 ```
 
@@ -23,6 +24,13 @@ FORCE=1 make build  # 覆盖同名 dist tar.gz
 - Python 依赖使用 `adapter/requirements-lock.txt` 精确 pin，wheelhouse 逐文件记录 SHA256。
 - `verify-artifacts.sh` 不用公网索引安装依赖：`pip install --no-index --find-links build/wheelhouse`。
 - staging 内文本文件会扫描 `sk-*` 形态秘密；`manifest.json` 与 `SHA256SUMS` 不互相包含。
+
+## 测试分层
+
+- `make test`：不访问内网上游的静态与失败模式测试。
+- `tests/test-offline-install.sh`：所有代理/包索引指向不可达地址时，仍完成安装、adapter venv 创建、启动、健康检查和停止。
+- `tests/test-upgrade-lifecycle.sh`：sidecar 校验失败、升级成功、坏版本回滚、卸载确认。
+- `tests/test-timeout-mapping.sh`、`tests/test-adapter-offline-env.sh`、`tests/test-stability.sh`、`tests/test-agent-workflow.sh`：需要已安装 kit；timeout/offline-env 可使用本地 fake upstream，agent 测试需要真实上游。
 
 ## 构建输出
 

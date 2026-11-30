@@ -1,6 +1,6 @@
 # cc-offline-kit
 
-`cc-offline-kit` 为 Ubuntu x86_64 构建可离线分发的 Claude Code 部署包。构建机从官方渠道获取 Claude Code 原生二进制、Python runtime 和 LiteLLM 依赖；内网机器只执行解压、安装、配置和启动，不访问公网、npm、PyPI 或 apt。
+`cc-offline-kit` 为 Ubuntu x86_64（Ubuntu 20.04+、glibc 2.31+）构建可离线分发的 Claude Code 部署包。构建机从官方渠道获取 Claude Code 原生二进制、Python runtime 和 LiteLLM 依赖；内网机器只执行解压、安装、配置和启动，不访问公网、npm、PyPI 或 apt。
 
 调用链：
 
@@ -52,11 +52,13 @@ cc
 
 - `docs/ARCHITECTURE.md`：架构和目录布局
 - `docs/BUILD.md`：构建与验证
+- `docs/PLATFORM.md`：平台、系统库和命令依赖
 - `docs/INSTALL.md`：安装、配置、升级、卸载
 - `docs/API-COMPATIBILITY.md`：真实 API 兼容性证据与未验证项
 - `docs/SECURITY.md`：密钥、网络和进程安全约束
 - `docs/TROUBLESHOOTING.md`：故障处理
 - `docs/RELEASE.md`：发布验收清单
+- `docs/VERIFICATION-RESULTS.md`：实测证据、已修复缺陷和发布前剩余项
 
 ## 重要限制
 
@@ -64,3 +66,4 @@ cc
 2. Adapter 默认只监听 `127.0.0.1`。
 3. Claude Code 官方二进制的再分发许可必须在对外发布前确认；本项目只保存未经修改的官方二进制并保留完整校验记录。
 4. 协议转换成功不代表上游模型具备完整 Claude 级代码能力；应以 `tests/test-agent-workflow.sh` 的真实修复闭环验收。
+5. Adapter 保留部署环境的代理策略访问显式配置的上游，并启用 LiteLLM offline mode 阻止 LiteLLM 自身后台外联；目标机器的代理/DNS/防火墙策略决定上游可达性。

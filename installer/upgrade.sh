@@ -9,6 +9,7 @@ trap 'rm -rf "$tmp"' EXIT
 tar -xzf "$archive" -C "$tmp"
 pkg=$(find "$tmp" -mindepth 1 -maxdepth 1 -type d | head -n1); [ -n "$pkg" ] || cc_die 'archive has no package directory'
 "$pkg/scripts/checksum.sh" verify "$pkg" || cc_die 'package content checksum mismatch'
+"$pkg/scripts/detect-platform.sh" >/dev/null 2>&1 || cc_die 'new package does not support this platform'
 py="$pkg/runtime/python/bin/python3"; new_version=$("$py" -c 'import json,sys; print(json.load(open(sys.argv[1]))["package_version"])' "$pkg/manifest.json")
 new_release="$program_root/releases/$new_version"; [ ! -e "$new_release" ] || cc_die "release already exists: $new_version"
 old_target=$(readlink -f "$program_root/current" 2>/dev/null || true)
@@ -18,5 +19,8 @@ ln -sfn "$new_release" "$program_root/current"
 if "$new_release/scripts/start.sh" >/dev/null 2>&1; then printf 'upgraded to %s; previous release retained\n' "$new_version"; exit 0; fi
 cc_warn 'new release failed healthcheck; rolling back'
 [ -n "$old_target" ] && ln -sfn "$old_target" "$program_root/current"
+failed_backup="$state_home/backups/failed-$new_version-$(date +%Y%m%d%H%M%S)"
+mkdir -p "$(dirname "$failed_backup")"
+mv "$new_release" "$failed_backup" 2>/dev/null || true
 [ -n "$old_target" ] && "$old_target/scripts/start.sh" >/dev/null 2>&1 || true
-cc_die 'upgrade failed and rollback was attempted'
+cc_die "upgrade failed; rollback attempted; failed release moved to $failed_backup"

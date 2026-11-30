@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd); release_root=$(cd -- "$script_dir/.." && pwd); . "$script_dir/lib-common.sh"
-config_home="${CC_OFFLINE_CONFIG_HOME:-$HOME/.config/cc-offline-kit}"; export_file=''; [ "${1:-}" = '--export' ] && export_file="${2:-}"
+config_home="${CC_OFFLINE_CONFIG_HOME:-$HOME/.config/cc-offline-kit}"; state_home="${CC_OFFLINE_STATE_HOME:-$HOME/.local/state/cc-offline-kit}"; export_file=''; [ "${1:-}" = '--export' ] && export_file="${2:-}"
 fail=0; out=''
 check(){ local name="$1"; shift; if "$@" >/dev/null 2>&1; then out+="ok   $name"$'\n'; else out+="FAIL $name"$'\n'; fail=1; fi; }
 check platform "$script_dir/detect-platform.sh"; check dependencies "$script_dir/check-dependencies.sh"
 if [ -x "$release_root/bin/claude" ]; then out+="ok   claude binary: $("$release_root/bin/claude" --version 2>/dev/null | head -n1)"$'\n'; else out+="FAIL claude binary"$'\n'; fail=1; fi
+adapter_version=$(sed -n 's/^litellm==//p' "$release_root/runtime/adapter/requirements-lock.txt" 2>/dev/null | head -n1)
+[ -n "$adapter_version" ] && out+="ok   adapter pinned litellm=$adapter_version"$'\n' || { out+="FAIL adapter version pin missing"$'\n'; fail=1; }
+if [ -x "$state_home/adapter-venv/bin/litellm" ]; then out+="ok   adapter venv present"$'\n'; else out+="warn adapter venv not created yet"$'\n'; fi
 config_file="$config_home/config.env"
 if [ -f "$config_file" ]; then
   perm=$(stat -c '%a' "$config_file"); out+="ok   config exists mode=$perm"$'\n'; [ "$perm" = 600 ] || { out+="FAIL config mode must be 600"$'\n'; fail=1; }

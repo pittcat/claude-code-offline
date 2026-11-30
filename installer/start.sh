@@ -10,7 +10,7 @@ cc_port_in_use "$ADAPTER_HOST" "$ADAPTER_PORT" && cc_die "port already in use: $
 log="$state_home/logs/adapter.log"; : >>"$log"; chmod 600 "$log" 2>/dev/null || true
 nohup "$release_root/adapter/launch.sh" "$adapter_file" >>"$log" 2>&1 & pid=$!
 printf '%s\n' "$pid" >"$pid_file"; chmod 600 "$pid_file" 2>/dev/null || true
-end=$((SECONDS + ${ADAPTER_START_TIMEOUT:-30}))
+end=$((SECONDS + ${ADAPTER_START_TIMEOUT:-300}))
 while [ "$SECONDS" -lt "$end" ]; do
   if ! cc_pid_running "$pid"; then tail -n 60 "$log" | "$script_dir/redact-secrets.sh" >&2 || true; rm -f "$pid_file"; cc_die 'adapter exited during startup'; fi
   "$release_root/adapter/healthcheck.sh" "$ADAPTER_HOST" "$ADAPTER_PORT" 2 >/dev/null 2>&1 && { printf 'adapter running pid=%s url=http://%s:%s\n' "$pid" "$ADAPTER_HOST" "$ADAPTER_PORT"; exit 0; }

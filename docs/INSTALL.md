@@ -1,11 +1,22 @@
 # 安装、配置与生命周期
 
+## 平台要求
+
+v1.0 仅支持 Ubuntu x86_64、Ubuntu 20.04+、glibc 2.31+。详细系统库和命令依赖见 `docs/PLATFORM.md`。
+
 ## 解压和校验
 
 ```bash
 sha256sum --check cc-offline-kit-linux-x86_64-v1.0.0.tar.gz.sha256
 tar -xzf cc-offline-kit-linux-x86_64-v1.0.0.tar.gz
 cd cc-offline-kit-linux-x86_64
+```
+
+安装前建议先执行平台检查：
+
+```bash
+./scripts/detect-platform.sh
+./scripts/check-dependencies.sh
 ```
 
 ## 用户安装
@@ -21,7 +32,17 @@ cd cc-offline-kit-linux-x86_64
 - config：`~/.config/cc-offline-kit`
 - state：`~/.local/state/cc-offline-kit`
 
+安装器会校验包内 `SHA256SUMS`、平台、常用系统命令和目标盘可用空间（默认至少 1600MiB）。磁盘阈值可用 `./install.sh --user --min-disk-mb 2048` 调整。目录创建或写入失败会在复制 release 前停止。
+
 如果 launcher 已存在且不是本工具创建的 symlink，安装会拒绝覆盖；确认后可显式使用 `--force`。
+
+管理员模式：
+
+```bash
+sudo ./install.sh --admin
+```
+
+默认 program 为 `/opt/cc-offline-kit`，launcher 为 `/usr/local/bin/cc`，需要 root；该模式尚未在本机以 root 完成端到端验收。
 
 ## 配置
 
@@ -38,10 +59,13 @@ cd cc-offline-kit-linux-x86_64
   --api-base http://internal-api.example/v1 \
   --model internal-coding-model \
   --api-key-file /secure/path/upstream.key \
-  --adapter-host 127.0.0.1 --adapter-port 4000
+  --adapter-host 127.0.0.1 --adapter-port 4000 \
+  --timeout 120 --start-timeout 300
 ```
 
 `UPSTREAM_API_BASE` 应填 API 根（通常以 `/v1` 结束），不要填 `/chat/completions` 完整端点。
+
+`--timeout` 写入 `UPSTREAM_TIMEOUT_SECONDS`，adapter 启动时传给 LiteLLM `--request_timeout`。`--start-timeout` 写入 `ADAPTER_START_TIMEOUT`，用于首次创建 adapter venv/离线安装依赖时的健康检查等待上限；默认 300 秒。LiteLLM 内部仍可能按其重试策略聚合多次超时，因此端到端耗时可能高于单次 timeout；错误响应应包含明确 timeout 语义。
 
 生成的 `config.env` 是 mode 600，包含真实上游 key；`adapter.yaml` 只包含 `os.environ/UPSTREAM_API_KEY` 引用，不包含明文 key。不要把 `config.env` 复制进工单、聊天、日志或仓库。
 
@@ -58,20 +82,27 @@ cc               # 启动 Claude Code
 
 `start.sh` 使用 pid 文件并核对 `/proc/<pid>/cmdline`，避免误杀非 adapter 进程。日志在 `~/.local/state/cc-offline-kit/logs/adapter.log`；输出到终端前会经 `redact-secrets.sh` 处理。
 
+`cc doctor` 会检查平台、系统命令、Claude 版本、LiteLLM pin、adapter venv、config 权限、adapter 健康以及上游 auth/model。
+
 ## 升级
 
 ```bash
 ./upgrade.sh /path/to/cc-offline-kit-linux-x86_64-vNEW.tar.gz
 ```
 
-升级保留用户配置和旧 release。新版本健康检查失败时会尝试回滚 symlink 并重启旧版本。
+升级会先校验 tar.gz sidecar SHA256、包内 `SHA256SUMS` 和平台；成功后保留用户配置和旧 release。新版本启动健康检查失败时会切回旧 `current`，把失败 release 移到 `~/.local/state/cc-offline-kit/backups/failed-<version>-<timestamp>`，并尝试重启旧版本。
 
 ## 卸载
 
 ```bash
-./uninstall.sh --yes                  # 删除 program，保留配置和状态
-./uninstall.sh --yes --purge-config   # 同时删除配置（含 key，谨慎）
-./uninstall.sh --yes --purge-state    # 同时删除日志/venv/pid
+./uninstall.sh --yes                         # 删除 program，保留配置和状态
+./uninstall.sh --yes --purge-config          # 删除配置（需二次输入 DELETE-CONFIG）
+./uninstall.sh --yes --purge-config --confirm-purge-config  # 非交互删除配置
+./uninstall.sh --yes --purge-state           # 同时删除日志/venv/pid
 ```
 
-这些命令删除的是本工具自有目录；执行前仍应由操作者确认路径。
+`--purge-config` 会删除包含 API key 的 `config.env`，必须额外确认。卸载只删除 launcher 中确实指向当前 release 的 `cc` symlink。
+
+## 网络代理注意
+
+adapter 保留部署环境的代理变量，用于访问用户显式配置的上游；同时启用 LiteLLM offline mode 和本地 catalog/release 数据，阻止 LiteLLM 自身后台外联。上游连通性遵循目标机器的代理/DNS/防火墙策略；`tests/test-adapter-offline-env.sh` 验证 offline guards 生效。

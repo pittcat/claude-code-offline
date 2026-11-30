@@ -5,7 +5,7 @@
 1. `./status.sh` 看 pid/health。
 2. `tail -n 100 ~/.local/state/cc-offline-kit/logs/adapter.log`。
 3. 若日志含 secret，不要直接外发；使用 `scripts/redact-secrets.sh`。
-4. 常见原因：端口占用、`config.env` 缺变量、wheelhouse 缺失、上游不可达。
+4. 常见原因：端口占用、`config.env` 缺变量、wheelhouse 缺失、上游不可达（检查目标机器代理、DNS、防火墙；adapter 使用部署环境的代理策略）。首次启动需要从 wheelhouse 创建 venv 并安装 119 个 wheel，默认等待上限为 `ADAPTER_START_TIMEOUT=300`；慢盘/低配机器可用 `./configure.sh --start-timeout 600` 或手工修改 `config.env` 后重启。
 
 ## 端口占用
 
@@ -35,7 +35,7 @@ NO_PROXY=127.0.0.1,localhost
 no_proxy=127.0.0.1,localhost
 ```
 
-`cc` 和 adapter launch 已显式设置。若仍失败，看 adapter log 中上游连接错误。
+`cc` 已显式设置 localhost bypass；adapter 保留部署环境的代理变量访问上游，并启用 LiteLLM offline mode 阻止 LiteLLM 后台目录外联。若仍失败，看 adapter log 中上游连接错误。
 
 ## doctor 失败
 

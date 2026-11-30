@@ -13,7 +13,8 @@
 - Adapter 默认监听 `127.0.0.1`。
 - `0.0.0.0` 被默认拒绝，只有显式 `--allow-remote-adapter` 才允许；这不是推荐配置。
 - Claude Code 到本机 adapter 设置 `NO_PROXY/no_proxy`，避免本地流量被代理环境劫持。
-- 安装、启动、诊断和升级不访问公网、npm、PyPI 或 apt。唯一上游网络访问是用户配置的内网模型 API。
+- adapter 保留部署环境的代理变量访问用户显式配置的上游；启用 `LITELLM_OFFLINE_MODE`、本地 model cost map/blog/release check，避免 LiteLLM 自身后台目录外联。
+- 安装、启动、诊断和升级不访问公网、npm、PyPI 或 apt。唯一模型 API 访问是用户配置的上游；其连通性遵循目标机器代理/DNS/防火墙策略。
 
 ## Claude Code 外联审计
 
