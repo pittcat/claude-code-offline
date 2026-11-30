@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd); release_root=$(cd -- "$script_dir/.." && pwd); . "$script_dir/lib-common.sh"
+config_home="${CC_OFFLINE_CONFIG_HOME:-$HOME/.config/cc-offline-kit}"; export_file=''; [ "${1:-}" = '--export' ] && export_file="${2:-}"
+fail=0; out=''
+check(){ local name="$1"; shift; if "$@" >/dev/null 2>&1; then out+="ok   $name"$'\n'; else out+="FAIL $name"$'\n'; fail=1; fi; }
+check platform scripts/detect-platform.sh; check dependencies scripts/check-dependencies.sh
+if [ -x "$release_root/bin/claude" ]; then out+="ok   claude binary: $("$release_root/bin/claude" --version 2>/dev/null | head -n1)"$'\n'; else out+="FAIL claude binary"$'\n'; fail=1; fi
+config_file="$config_home/config.env"
+if [ -f "$config_file" ]; then
+  perm=$(stat -c '%a' "$config_file"); out+="ok   config exists mode=$perm"$'\n'; [ "$perm" = 600 ] || { out+="FAIL config mode must be 600"$'\n'; fail=1; }
+  set -a; . "$config_file"; set +a
+  for key in UPSTREAM_API_BASE UPSTREAM_API_KEY UPSTREAM_MODEL ADAPTER_HOST ADAPTER_PORT LOCAL_ADAPTER_KEY; do eval "value=\${$key:-}"; [ -n "$value" ] || { out+="FAIL missing $key"$'\n'; fail=1; }; done
+  if "$release_root/adapter/healthcheck.sh" "$ADAPTER_HOST" "$ADAPTER_PORT" 3 >/dev/null 2>&1; then out+="ok   adapter healthy"$'\n'; else out+="FAIL adapter not healthy"$'\n'; fail=1; fi
+  models_file=$(mktemp)
+  if curl -fsS --connect-timeout 5 --max-time 15 -H "Authorization: Bearer $UPSTREAM_API_KEY" "$UPSTREAM_API_BASE/models" >"$models_file" 2>/dev/null; then grep -q "\"$UPSTREAM_MODEL\"" "$models_file" && out+="ok   upstream auth and model"$'\n' || { out+="FAIL upstream model not listed"$'\n'; fail=1; }; else out+="FAIL upstream API unreachable or auth invalid"$'\n'; fail=1; fi
+  rm -f "$models_file"
+else out+="FAIL config missing: $config_file"$'\n'; fail=1; fi
+[ -n "$export_file" ] && printf '%s' "$out" | scripts/redact-secrets.sh >"$export_file"
+printf '%s' "$out"; exit "$fail"

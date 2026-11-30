@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd); current_root=$(cd -- "$script_dir/.." && pwd); . "$script_dir/lib-common.sh"
+archive="${1:-}"; [ -f "$archive" ] || cc_die 'usage: upgrade.sh <new-package.tar.gz>'
+[ -f "$archive.sha256" ] || cc_die "missing sidecar checksum: $archive.sha256"
+( cd "$(dirname "$archive")" && sha256sum --check --quiet "$(basename "$archive").sha256" ) || cc_die 'archive checksum mismatch'
+program_root=$(cd -- "$current_root/.." && pwd); state_home="${CC_OFFLINE_STATE_HOME:-$HOME/.local/state/cc-offline-kit}"; tmp=$(mktemp -d "$state_home/upgrade.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+tar -xzf "$archive" -C "$tmp"
+pkg=$(find "$tmp" -mindepth 1 -maxdepth 1 -type d | head -n1); [ -n "$pkg" ] || cc_die 'archive has no package directory'
+"$pkg/scripts/checksum.sh" verify "$pkg" || cc_die 'package content checksum mismatch'
+py="$pkg/runtime/python/bin/python3"; new_version=$("$py" -c 'import json,sys; print(json.load(open(sys.argv[1]))["package_version"])' "$pkg/manifest.json")
+new_release="$program_root/releases/$new_version"; [ ! -e "$new_release" ] || cc_die "release already exists: $new_version"
+old_target=$(readlink -f "$program_root/current" 2>/dev/null || true)
+"$script_dir/stop.sh" >/dev/null 2>&1 || true
+mv "$pkg" "$new_release"
+ln -sfn "$new_release" "$program_root/current"
+if "$new_release/scripts/start.sh" >/dev/null 2>&1; then printf 'upgraded to %s; previous release retained\n' "$new_version"; exit 0; fi
+cc_warn 'new release failed healthcheck; rolling back'
+[ -n "$old_target" ] && ln -sfn "$old_target" "$program_root/current"
+[ -n "$old_target" ] && "$old_target/scripts/start.sh" >/dev/null 2>&1 || true
+cc_die 'upgrade failed and rollback was attempted'

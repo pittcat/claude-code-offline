@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+. scripts/lib-common.sh
+. builder/pins.env
+
+force=0
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --force) force=1; shift ;;
+        *) cc_die "unknown argument: $1" ;;
+    esac
+done
+
+product_version=$(cat VERSION)
+claude="build/claude/$CLAUDE_CODE_VERSION/claude"
+python_root="build/python-runtime/python"
+wheelhouse="build/wheelhouse"
+for path in "$claude" "$python_root" "$wheelhouse"; do
+    [ -e "$path" ] || cc_die "missing build artifact: $path"
+done
+
+stage_parent="build/stage"
+stage="$stage_parent/cc-offline-kit-linux-x86_64"
+rm -rf "$stage"
+mkdir -p "$stage/bin" "$stage/runtime/adapter" "$stage/adapter" "$stage/scripts" "$stage/config"
+
+cp "$claude" "$stage/bin/claude"
+cp installer/cc.sh "$stage/bin/cc"
+chmod 755 "$stage/bin/claude" "$stage/bin/cc"
+cp -a "$python_root" "$stage/runtime/python"
+cp "$wheelhouse"/*.whl "$stage/runtime/"
+mkdir -p "$stage/runtime/wheelhouse"
+mv "$stage/runtime"/*.whl "$stage/runtime/wheelhouse/"
+cp "$wheelhouse/wheelhouse-manifest.json" "$stage/runtime/wheelhouse/" 2>/dev/null || true
+cp adapter/requirements-lock.txt "$stage/runtime/adapter/requirements-lock.txt"
+cp adapter/config.yaml.template adapter/launch.sh adapter/healthcheck.sh "$stage/adapter/"
+cp installer/*.sh "$stage/scripts/"
+cp scripts/*.sh "$stage/scripts/"
+cp config/*.example "$stage/config/"
+cp -a LICENSES "$stage/"
+cp README.md "$stage/README.txt" 2>/dev/null || printf 'cc-offline-kit\n' >"$stage/README.txt"
+
+for name in install configure start stop restart status doctor upgrade uninstall; do
+    cat >"$stage/$name.sh" <<EOF2
+#!/usr/bin/env bash
+set -euo pipefail
+cd "\$(dirname "\$0")"
+exec ./scripts/$name.sh "\$@"
+EOF2
+    chmod 755 "$stage/$name.sh"
+done
+chmod 755 "$stage/scripts"/*.sh "$stage/adapter"/*.sh
+
+builder/generate-manifest.sh "$stage"
+
+mkdir -p dist
+package="dist/cc-offline-kit-linux-x86_64-v$product_version.tar.gz"
+if [ -e "$package" ] && [ "$force" -ne 1 ]; then
+    cc_die "package exists (use --force): $package"
+fi
+mkdir -p "$stage_parent"
+tar -C "$stage_parent" --sort=name --owner=0 --group=0 --numeric-owner -czf "$package.tmp" "cc-offline-kit-linux-x86_64"
+mv "$package.tmp" "$package"
+package_hash=$(sha256sum "$package" | awk '{print $1}')
+printf '%s  %s\n' "$package_hash" "$(basename "$package")" >"$package.sha256"
+cp "$stage/manifest.json" "dist/cc-offline-kit-linux-x86_64-v$product_version.manifest.json"
+printf 'package=%s\nsha256=%s\n' "$package" "$package.sha256"

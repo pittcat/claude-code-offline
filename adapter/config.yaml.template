@@ -1,0 +1,16 @@
+model_list:
+  - model_name: claude-code
+    litellm_params:
+      model: openai/__UPSTREAM_MODEL__
+      api_base: os.environ/UPSTREAM_API_BASE
+      api_key: os.environ/UPSTREAM_API_KEY
+
+litellm_settings:
+  drop_params: true
+  # Claude Code speaks Anthropic Messages. Newer LiteLLM releases otherwise
+  # prefer OpenAI's Responses API for openai/* deployments; the target service
+  # for this kit is only contracted to provide Chat Completions.
+  use_chat_completions_url_for_anthropic_messages: true
+
+general_settings:
+  master_key: os.environ/LOCAL_ADAPTER_KEY

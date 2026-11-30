@@ -1,0 +1,6 @@
+# Optional local aliases. v1 uses the single claude-code alias; this file is
+# documentation for teams that later add more deployments to adapter.yaml.
+models:
+  claude-code:
+    upstream_model: internal-coding-model
+    purpose: interactive coding
