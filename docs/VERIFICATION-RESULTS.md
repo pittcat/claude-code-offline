@@ -35,6 +35,7 @@
 - 上游直连：basic、streaming、tool calling 对 `hs-dsv4-pro` 均通过。
 - LiteLLM `/v1/messages`：streaming text、非流式 tool calling、tool result 回传、streaming tool calling 均通过。
 - `tests/test-api-errors.sh`：错误上游 key 返回 401；错误模型返回 403 并列出允许模型；错误响应不回显完整 key。
+- `tests/test-api-error-matrix.sh`：fake upstream 的 429、500、context_length_exceeded、400 分别映射为 429/500/400/400 的明确 HTTP 错误，且不回显上游/本地 key。
 - `tests/test-timeout-mapping.sh`：慢 fake upstream 触发 LiteLLM `APITimeoutError`，Anthropic Messages 返回 HTTP 408，错误消息包含 timeout 值。LiteLLM 可能重试，端到端耗时可高于单次 timeout。
 - `cc -p 'Reply with exactly: PONG'` 返回 `PONG`，退出码 0。
 - `tests/test-agent-workflow.sh` 最终发布环境复测通过：Claude Code 调用 `Bash/Read/Edit`，修改 C fixture 并运行测试，最终 `all parser tests passed`，`claude_exit=0`。

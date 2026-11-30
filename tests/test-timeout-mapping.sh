@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY
 
 # Verifies UPSTREAM_TIMEOUT_SECONDS against a deliberately slow OpenAI-compatible
 # upstream. Requires CC_OFFLINE_PROGRAM_ROOT/CONFIG_HOME/STATE_HOME for an

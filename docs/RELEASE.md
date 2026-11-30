@@ -26,9 +26,10 @@
 - [x] `tests/test-streaming.sh` 通过。
 - [x] `tests/test-tool-calling.sh` 通过。
 - [x] `tests/test-api-errors.sh`：401/403 错误映射通过。
+- [x] `tests/test-api-error-matrix.sh`：429/5xx/上下文超限/400 错误映射通过。
 - [x] `tests/test-timeout-mapping.sh`：上游超时映射为 408/timeout 错误。
 - [x] `tests/test-agent-workflow.sh` 通过，观察到工具调用，最终测试真实变绿。
-- [ ] 长上下文、429/5xx、断流、并发矩阵。
+- [ ] 长上下文、断流重试、并发矩阵。
 
 ## 生命周期和安全验收
 
