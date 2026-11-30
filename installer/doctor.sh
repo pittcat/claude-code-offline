@@ -6,6 +6,15 @@ fail=0; out=''
 check(){ local name="$1"; shift; if "$@" >/dev/null 2>&1; then out+="ok   $name"$'\n'; else out+="FAIL $name"$'\n'; fail=1; fi; }
 check platform "$script_dir/detect-platform.sh"; check dependencies "$script_dir/check-dependencies.sh"
 if [ -x "$release_root/bin/claude" ]; then out+="ok   claude binary: $("$release_root/bin/claude" --version 2>/dev/null | head -n1)"$'\n'; else out+="FAIL claude binary"$'\n'; fail=1; fi
+if [ -x "$release_root/bin/rg" ]; then out+="ok   bundled ripgrep: $("$release_root/bin/rg" --version 2>/dev/null | head -n1)"$'\n'; else out+="FAIL bundled ripgrep"$'\n'; fail=1; fi
+claude_config_dir="${CLAUDE_CONFIG_DIR:-$config_home}"
+if [ -f "$release_root/vendor/bundled-tools/skill-manifest.txt" ]; then
+  expected_skills=$(wc -l <"$release_root/vendor/bundled-tools/skill-manifest.txt" | tr -d ' ')
+  actual_skills=0
+  [ -d "$claude_config_dir/skills" ] && actual_skills=$(find "$claude_config_dir/skills" -mindepth 2 -maxdepth 2 -name .cc-offline-kit-managed 2>/dev/null | wc -l | tr -d ' ')
+  if [ "$actual_skills" = "$expected_skills" ]; then out+="ok   bundled skills synced count=$actual_skills"$'\n'; else out+="FAIL bundled skills synced count=$actual_skills expected=$expected_skills"$'\n'; fail=1; fi
+  if [ -f "$claude_config_dir/CLAUDE.md" ] && grep -q 'BEGIN CC-OFFLINE-KIT-TOOLS' "$claude_config_dir/CLAUDE.md"; then out+="ok   global CLAUDE.md kit section"$'\n'; else out+="FAIL global CLAUDE.md kit section missing in $claude_config_dir"$'\n'; fail=1; fi
+else out+="FAIL bundled skill manifest missing"$'\n'; fail=1; fi
 adapter_version=$(sed -n 's/^litellm==//p' "$release_root/runtime/adapter/requirements-lock.txt" 2>/dev/null | head -n1)
 [ -n "$adapter_version" ] && out+="ok   adapter pinned litellm=$adapter_version"$'\n' || { out+="FAIL adapter version pin missing"$'\n'; fail=1; }
 if [ -x "$state_home/adapter-venv/bin/litellm" ]; then out+="ok   adapter venv present"$'\n'; else out+="warn adapter venv not created yet"$'\n'; fi

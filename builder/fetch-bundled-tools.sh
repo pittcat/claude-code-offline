@@ -128,7 +128,17 @@ index_tsv, skill_index_out, manifest_out = map(Path, sys.argv[1:4])
 skills = []
 for line in index_tsv.read_text(encoding='utf-8').splitlines():
     name, collection, path = line.split('\t')
-    skills.append({'name': name, 'collection': collection, 'path': path})
+    skill_md = index_tsv.parent / 'skills' / name / 'SKILL.md'
+    frontmatter = ''
+    text = skill_md.read_text(encoding='utf-8', errors='replace')
+    if text.startswith('---\n'):
+        frontmatter = text.split('---\n', 2)[1]
+    skills.append({
+        'name': name,
+        'collection': collection,
+        'path': path,
+        'disable_model_invocation': 'disable-model-invocation: true' in frontmatter,
+    })
 skills.sort(key=lambda item: (item['collection'], item['name']))
 counts = {}
 for item in skills:

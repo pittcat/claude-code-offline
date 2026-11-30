@@ -104,7 +104,7 @@ def main() -> int:
         "",
         BEGIN_NOTE,
         "",
-        f"kit 版本：`{kit_version}`。skills 已安装到当前 Claude 配置目录的 `skills/<name>/`；在 Claude Code 中可用 `/skill-name` 形式显式调用，模型也会按描述自动选择。",
+        f"kit 版本：`{kit_version}`。skills 已安装到当前 Claude 配置目录的 `skills/<name>/`；在 Claude Code 中可用 `/skill-name` 形式显式调用。未标注“需显式调用”的 skills 也会由模型按描述自动选择；标注项为避免副作用或保持人工控制而被上游禁用自动触发。",
         "",
         "## CLI 工具",
         "",
@@ -125,7 +125,8 @@ def main() -> int:
             if name not in items:
                 missing.append(f"{collection}/{name}")
                 continue
-            lines.append(f"- `/{name}`：{SUMMARIES[name]}")
+            manual = "（需显式调用）" if items[name].get("disable_model_invocation") else ""
+            lines.append(f"- `/{name}`{manual}：{SUMMARIES[name]}")
         lines.append("")
     if missing:
         print("skill index missing expected entries: " + ", ".join(missing), file=sys.stderr)

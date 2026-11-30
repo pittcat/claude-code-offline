@@ -1,3 +1,49 @@
+# 验证结果（2026-11-30，v1.1.0 随包工具增发）
+
+## 发布产物
+
+- `dist/cc-offline-kit-linux-x86_64-v1.1.0.tar.gz`：384MiB，5803 个文件。
+- SHA256：`2bfd2c543013b1b10c43343f83da0bab4b5dd05ff24564ead411c6bc2b6c3b1c`（`sha256sum -c` 通过）。
+- `dist/cc-offline-kit-linux-x86_64-v1.1.0.manifest.json`：最终 stage manifest。
+- 解压到空目录后在包根执行 `bash scripts/checksum.sh verify .`：退出码 0。
+
+## 随包组件版本与来源
+
+| 组件 | 版本 | 来源固定方式 | archive SHA256 |
+| --- | --- | --- | --- |
+| ripgrep | 16.0.0 | 官方 release `ripgrep-16.0.0-x86_64-unknown-linux-musl.tar.gz`（静态 musl，+pcre2） | `54268ab4…bd29fd0` |
+| compound-engineering | 3.39.0 | release tag 无资产，固定 commit `bea80fce`，codeload tar.gz | `4154afec…80de9bf3` |
+| effective-html | 0.0.0-git.5ce160a | 上游无 release，固定 commit `5ce160a3`，codeload tar.gz | `1f0c6dfd…3300cf` |
+
+- 三者许可证（MIT / MIT / MIT+Unlicense）已随包复制到 `LICENSES/bundled-tools/`。
+- 完整 source/commit/SHA256 记录在包内 `vendor/bundled-tools/component-manifest.json`。
+
+## v1.1.0 新增已通过项
+
+- `tests/test-bundled-tools.sh` 通过：安装后 46 个 skills（38 compound-engineering + 8 effective-html）全部同步到隔离配置目录并带 `.cc-offline-kit-managed` 标记；脚本执行权限保留（`ce-setup/scripts/check-health` 为 executable）；用户预置 `CLAUDE.md` 行保留；重复安装 BEGIN/END 区段各只有 1 份；同名用户 skill 冲突在复制 release 前拒绝且不产生 `releases/` 半安装状态；卸载只删除 kit 托管 skills、`cc-kit-rg`/`rg` 链接和托管区段。
+- `tests/test-claude-config-loading.sh` 通过：隔离 HOME/配置目录下，用本地 mock Anthropic endpoint 捕获 Claude 首个 `/v1/messages` 请求，唯一全局标记、`cc-kit-rg` 指引内容、`ce-plan`、`html-prototype` 等 skills 均出现在请求中。
+- `tests/test-cc-mock-session.sh` 通过：隔离环境安装后配置 mock OpenAI upstream，完整走 `cc launcher -> LiteLLM adapter -> upstream` 链路，返回 `DONE` 退出码 0；上游请求捕获中确认全局唯一标记、`cc-kit-rg` 和随包 skills 到达转换后的请求。
+- `tests/test-upgrade-lifecycle.sh` 通过（1.1.0 -> 1.2.0 -> 1.3.0 坏版本）：升级成功后 `current` 切换且全局 `CLAUDE.md` 指引更新为 `kit 版本：1.2.0`；坏版本健康检查失败后回滚到 1.2.0，指引恢复为 1.2.0 且不残留 1.3.0 指引；失败 release 移入 `state/backups/failed-1.3.0-*`。
+- `tests/test-offline-install.sh` 通过：poisoned proxy/index 下 v1.1.0 安装、adapter venv 创建、启动、健康检查、停止全部成功。
+- `make test` 全部通过（builder/config/offline/security/install-failures/bundled-tools/claude-config-loading）。
+- 随包 `rg` 功能抽查：匹配退出码 0 输出正确行号，无匹配退出码 1，`--pcre2` lookbehind 可用；`rg` 为静态 musl 二进制，不依赖目标机 glibc 之外的系统库。
+- 安装命令目录提供 `cc-kit-rg` 稳定入口；无冲突时同时提供 `rg`；已有用户 `rg` 不被覆盖（仅警告）。`cc` 会话内把随包 `rg` 与 Python 置于 PATH 前部。
+
+## 外部服务边界（影响具体操作）
+
+- 离线可用：ripgrep 全部功能；Effective HTML 8 个 skills 的单文件 HTML 生成；compound-engineering 中本地规划/审查/重写类工作流。
+- 需要目标机可达服务或本机工具：compound-engineering 的 PR/Issue 操作需要 `gh` 与可达 GitHub/GHE；Slack、Proof、Riffrec、浏览器 QA、Xcode 相关 skills 需要对应服务/平台；跨模型评审需要对应模型端点。
+- `git`、项目测试命令、编译器由被操作项目提供，不随包。
+- effective-html 文档提到的可选 `npm install -g @plannotator/tot`（分享 HTML）未随包，属公网/npm 可选操作，不影响离线生成。
+- 部分上游 skills 带 `disable-model-invocation`（如 `ce-polish`、`ce-dogfood`、`wtf`、`one-pager` 等 11 个），不会自动触发，需显式 `/skill-name` 调用；指引中已逐项标注。
+
+## 明确未验证
+
+- 真正无公网的干净 Ubuntu VM/物理机完整安装：本机无 Docker/可用 user namespace，以上均为 poisoned proxy/index 测试，不等价断网；需目标环境复核。
+- Ubuntu 20.04/glibc 2.31 最低边界真机、root/admin 安装、多用户隔离未做矩阵。
+- 在目标内网 Claude 会话中逐一显式调用 46 个 skills 的端到端行为；本轮验证了加载、指引注入、代表性 skill 名称到达 API 请求和 CLI 功能，未逐个执行 skill 工作流。
+- `test-claude-config-loading` 捕获中观察到宿主机既有 `dataviz` skill 混入列表，说明 Claude 可能聚合 `CLAUDE_CONFIG_DIR` 之外的用户级 skill 来源；不影响本 kit 断言，但同名 skill 冲突时的加载优先级未验证。
+
 # 验证结果（2026-11-30）
 
 ## 发布产物

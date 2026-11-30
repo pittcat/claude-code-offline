@@ -44,6 +44,16 @@ sudo ./install.sh --admin
 
 默认 program 为 `/opt/cc-offline-kit`，launcher 为 `/usr/local/bin/cc`，需要 root；该模式尚未在本机以 root 完成端到端验收。
 
+## 随包 skills、CLI 与全局 CLAUDE.md
+
+安装和升级会同步以下内容：
+
+- 38 个 Compound Engineering skills 与 8 个 Effective HTML skills，复制到 `CLAUDE_CONFIG_DIR`（未设置时为 `CC_OFFLINE_CONFIG_HOME`，默认 `~/.config/cc-offline-kit`）下的 `skills/<name>/`。
+- 命令目录中的 `cc-kit-rg`；若 `rg` 不存在则同时创建 `rg` 链接。已有用户自己的 `rg` 不会被覆盖。
+- 同一 Claude 配置目录下全局 `CLAUDE.md` 的 `<!-- BEGIN CC-OFFLINE-KIT-TOOLS -->` / `<!-- END CC-OFFLINE-KIT-TOOLS -->` 区段。文件缺失时创建；已有文件只替换本 kit 区段，区段外内容保留。重复安装不会复制出第二份。
+
+skills 目录由 kit 托管（目录内有 `.cc-offline-kit-managed`），升级会整体替换；不要直接编辑这些副本。若目标目录已有同名用户 skill，安装会在复制 release 前拒绝，避免覆盖用户内容。卸载只删除带该标记的 skill 副本、kit CLI 链接和托管区段。
+
 ## 配置
 
 交互式：
@@ -82,7 +92,7 @@ cc               # 启动 Claude Code
 
 `start.sh` 使用 pid 文件并核对 `/proc/<pid>/cmdline`，避免误杀非 adapter 进程。日志在 `~/.local/state/cc-offline-kit/logs/adapter.log`；输出到终端前会经 `redact-secrets.sh` 处理。
 
-`cc doctor` 会检查平台、系统命令、Claude 版本、LiteLLM pin、adapter venv、config 权限、adapter 健康以及上游 auth/model。
+`cc doctor` 会检查平台、系统命令、Claude 与 ripgrep 版本、随包 skills/全局 CLAUDE.md 同步状态、LiteLLM pin、adapter venv、config 权限、adapter 健康以及上游 auth/model。
 
 ## 升级
 
@@ -90,7 +100,7 @@ cc               # 启动 Claude Code
 ./upgrade.sh /path/to/cc-offline-kit-linux-x86_64-vNEW.tar.gz
 ```
 
-升级会先校验 tar.gz sidecar SHA256、包内 `SHA256SUMS` 和平台；成功后保留用户配置和旧 release。新版本启动健康检查失败时会切回旧 `current`，把失败 release 移到 `~/.local/state/cc-offline-kit/backups/failed-<version>-<timestamp>`，并尝试重启旧版本。
+升级会先校验 tar.gz sidecar SHA256、包内 `SHA256SUMS` 和平台；成功后保留用户配置和旧 release，并把 skills 与全局指引同步到新版本。新版本同步或启动健康检查失败时会切回旧 `current`、恢复旧版指引，把失败 release 移到 `~/.local/state/cc-offline-kit/backups/failed-<version>-<timestamp>`，并尝试重启旧版本。
 
 ## 卸载
 

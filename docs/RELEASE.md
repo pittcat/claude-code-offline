@@ -35,6 +35,7 @@
 
 - [x] `cc doctor` 通过。
 - [x] `tests/test-upgrade-lifecycle.sh`：sidecar 校验失败、升级成功、失败回滚、卸载确认通过。
+- [x] bundled tools：`tests/test-bundled-tools.sh`、`tests/test-claude-config-loading.sh`、`tests/test-cc-mock-session.sh` 通过。
 - [x] `tests/test-adapter-offline-env.sh`：LiteLLM offline guards 生效，无远程 catalog/release fetch。
 - [x] adapter 默认监听 `127.0.0.1`；`0.0.0.0` 需显式 `--allow-remote-adapter`。
 - [x] key 不出现在 adapter.yaml、命令行参数或诊断输出（静态检查 + `/proc` cmdline 抽查）。

@@ -24,6 +24,8 @@ test:
 	tests/test-offline.sh
 	tests/test-security.sh
 	tests/test-install-failures.sh
+	tests/test-bundled-tools.sh
+	tests/test-claude-config-loading.sh
 
 clean:
 	rm -rf build

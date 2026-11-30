@@ -25,6 +25,7 @@ while [ ! -e "$disk_path" ]; do
 done
 free_mb=$(df -Pm "$disk_path" 2>/dev/null | awk 'NR==2 {print $4}' || printf 0)
 [ "${free_mb:-0}" -ge "$min_disk_mb" ] || cc_die "insufficient disk space: ${free_mb:-0}MiB free, ${min_disk_mb}MiB required"
+"$package_root/scripts/sync-bundled-tools.sh" check
 if ! mkdir -p "$program_root/releases" "$config_home" "$state_home/logs" "$state_home/backups" "$bin_dir" 2>/dev/null; then
   cc_die "cannot create installation directories under $program_root or $bin_dir"
 fi

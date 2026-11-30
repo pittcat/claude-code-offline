@@ -45,8 +45,17 @@ cc
 - Claude Code `2.1.310`
 - python-build-standalone CPython `3.12.16+20261110`
 - LiteLLM / litellm-proxy `1.110.2`
+- ripgrep `16.0.0`（x86_64 musl 静态官方 release）
+- Compound Engineering plugin `3.39.0`（38 个上游 user-facing skills）
+- Effective HTML `5ce160a`（无上游 release，固定 commit；8 个 skills）
 
-版本和 SHA256 位于 `builder/pins.env`；完整 Python 依赖位于 `adapter/requirements-lock.txt`。
+版本和 SHA256 位于 `builder/pins.env`；完整 Python 依赖位于 `adapter/requirements-lock.txt`。随包 skill/CLI 的来源、commit、archive SHA256 和许可证记录于包内 `vendor/bundled-tools/component-manifest.json` 与 `LICENSES/bundled-tools/`。
+
+## 随包工具
+
+安装器会把 46 个 Claude Code skills 复制到启动器实际使用的 Claude 配置目录 `skills/<name>/`，并把用途/调用方式同步到该目录全局 `CLAUDE.md` 的 `BEGIN/END CC-OFFLINE-KIT-TOOLS` 托管区段；区段外用户原文保留。命令目录提供 `cc-kit-rg`；无冲突时也提供 `rg` 链接。`cc` 会话内会把随包 `rg` 和 Python 放到 PATH 前部。
+
+Compound Engineering 的 PR/Issue/Slack/浏览器/Xcode 等功能仍需要目标机可达的对应服务或本机工具；Effective HTML 和普通本地搜索/规划/审查工作流不依赖公网。
 
 ## 文档
 

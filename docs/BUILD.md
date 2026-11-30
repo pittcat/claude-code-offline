@@ -22,6 +22,7 @@ FORCE=1 make build  # 覆盖同名 dist tar.gz
 - Claude Code 版本、官方 checksum 和 size 来自上游 manifest；构建记录保存 `build/claude/<version>/metadata.json`。
 - Python runtime 使用固定 release、文件名和 SHA256。
 - Python 依赖使用 `adapter/requirements-lock.txt` 精确 pin，wheelhouse 逐文件记录 SHA256。
+- ripgrep 使用上游 x86_64 musl 静态 release，并校验上游 `.sha256` sidecar 与 pin 一致。Compound Engineering 使用 release tag 对应 commit，Effective HTML 无 release、固定 commit；两个源码 archive 均按 SHA256 pin，许可证随包复制。
 - `verify-artifacts.sh` 不用公网索引安装依赖：`pip install --no-index --find-links build/wheelhouse`。
 - staging 内文本文件会扫描 `sk-*` 形态秘密；`manifest.json` 与 `SHA256SUMS` 不互相包含。
 
@@ -30,6 +31,9 @@ FORCE=1 make build  # 覆盖同名 dist tar.gz
 - `make test`：不访问内网上游的静态与失败模式测试。
 - `tests/test-offline-install.sh`：所有代理/包索引指向不可达地址时，仍完成安装、adapter venv 创建、启动、健康检查和停止。
 - `tests/test-upgrade-lifecycle.sh`：sidecar 校验失败、升级成功、坏版本回滚、卸载确认。
+- `tests/test-bundled-tools.sh`：随包 CLI/skills 安装、全局 CLAUDE.md 保留与去重、同名 skill 冲突保护、卸载清理。
+- `tests/test-claude-config-loading.sh`：用本地 mock Anthropic endpoint 捕获 Claude 首个请求，确认全局指令和 skills 被加载。
+- `tests/test-cc-mock-session.sh`：用本地 mock OpenAI upstream 走完整 `cc -> LiteLLM adapter -> upstream` 链路，并检查随包指引/skills 到达上游请求。
 - `tests/test-timeout-mapping.sh`、`tests/test-adapter-offline-env.sh`、`tests/test-stability.sh`、`tests/test-agent-workflow.sh`：需要已安装 kit；timeout/offline-env 可使用本地 fake upstream，agent 测试需要真实上游。
 
 ## 构建输出

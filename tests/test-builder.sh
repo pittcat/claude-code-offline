@@ -18,6 +18,8 @@ check test -x builder/check-build-host.sh
 check test -x builder/fetch-claude.sh
 check test -x builder/fetch-python-runtime.sh
 check test -x builder/prepare-wheelhouse.sh
+check test -x builder/fetch-bundled-tools.sh
+check test -x builder/generate-tool-guide.py
 check test -x builder/verify-artifacts.sh
 check test -x builder/generate-manifest.sh
 check test -x builder/package.sh
@@ -33,6 +35,9 @@ done < <(find builder installer adapter scripts tests -type f -name '*.sh' -prin
 check rg -q 'CLAUDE_CODE_VERSION=' builder/pins.env
 check rg -q 'PYTHON_BUILD_STANDALONE_SHA256=' builder/pins.env
 check rg -q 'LITELLM_VERSION=' builder/pins.env
+check rg -q 'RIPGREP_SHA256=' builder/pins.env
+check rg -q 'COMPOUND_ENGINEERING_SHA256=' builder/pins.env
+check rg -q 'EFFECTIVE_HTML_SHA256=' builder/pins.env
 check rg -q 'use_chat_completions_url_for_anthropic_messages' adapter/config.yaml.template
 
 if rg -n 'sk-[A-Za-z0-9_-]{8,}' builder installer adapter config scripts tests --glob '!fixtures/**' >/tmp/cc-kit-secret-scan.out 2>/dev/null; then

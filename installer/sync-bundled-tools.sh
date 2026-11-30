@@ -5,7 +5,7 @@ release_root=$(cd -- "$script_dir/.." && pwd)
 . "$script_dir/lib-common.sh"
 
 action="${1:-install}"
-case "$action" in install|remove) ;; *) cc_die "usage: sync-bundled-tools.sh [install|remove]";; esac
+case "$action" in install|remove|check) ;; *) cc_die "usage: sync-bundled-tools.sh [install|remove|check]";; esac
 
 config_home="${CC_OFFLINE_CONFIG_HOME:-$HOME/.config/cc-offline-kit}"
 claude_config_dir="${CLAUDE_CONFIG_DIR:-}"
@@ -130,6 +130,10 @@ done <"$names_file"
 if [ -s "$conflicts" ]; then
     cat "$conflicts" >&2
     cc_die 'conflicting user-managed skill directories; move them aside or use a kit-specific CC_OFFLINE_CONFIG_HOME/CLAUDE_CONFIG_DIR'
+fi
+if [ "$action" = check ]; then
+    printf 'bundled-tool target check passed for %s\n' "$claude_config_dir"
+    exit 0
 fi
 
 while IFS= read -r name; do
