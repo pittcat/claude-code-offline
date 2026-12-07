@@ -101,6 +101,7 @@ def main() -> int:
     missing = []
     zvec = data["components"]["zvec-grep"]
     zvec_model = zvec["bundled_model"]["reference"]
+    ssh_mcp = data["components"]["ssh-mcp"]
     lines = [
         "# cc-offline-kit 随包工具指引",
         "",
@@ -112,6 +113,7 @@ def main() -> int:
         "",
         f"- `cc-kit-rg`：ripgrep `{data['components']['ripgrep']['version']}`，用于在代码库中做高速正则/文本搜索。示例：`cc-kit-rg -n \"TODO|FIXME\" .`。在 `cc` 启动的 Claude Code 会话内，`rg` 会优先解析到随包静态二进制；若命令目录无冲突，安装器也会提供 `rg` 链接。",
         f"- `cc-kit-zg`：zvec-grep `{zvec['version']}`，用于已索引工作区的语义代码搜索、混合检索和调用关系查询；随包本地嵌入模型 `{zvec_model}`，默认 CPU/direct 模式。示例：`cc-kit-zg \"where authentication is validated\"`。只有在用户明确要求创建或重建索引时才运行 `zg --index --embedding {zvec_model}`（索引写入该工作区 `.zvec-grep/`）。在 `cc` 启动的 Claude Code 会话内，`zg` 会优先解析到随包入口；若命令目录无冲突，安装器也会提供 `zg` 链接。",
+        f"- `cc-kit-ssh-mcp`：ssh-mcp `{ssh_mcp['version']}`，一个 stdio MCP 服务器，通过本机 OpenSSH 客户端让 Claude 在远程主机上执行命令、保持交互式会话、scp/rsync 同步、读写/编辑/搜索远程文件和建立端口转发。它必须先注册为 MCP 服务器：在 Claude Code 中运行 `claude mcp add ssh-mcp -- cc-kit-ssh-mcp`（或在项目 `.mcp.json` 里写 `command: \"cc-kit-ssh-mcp\"`、`args: []`）。运行时依赖本机 `ssh`/`scp`/`rsync`（`tmux` 可选）和用户 SSH 配置中的目标机与凭据。仅在用户要求对远程主机执行操作时使用。",
         "",
         "## Code Search Strategy",
         "",
@@ -170,7 +172,8 @@ def main() -> int:
         "- ripgrep、zvec-grep 的随包代码嵌入模型、Effective HTML 以及多数本地规划/审查/重写类 skills 只依赖模型和本地文件，可在断网环境使用。zvec-grep 语义搜索要求工作区已有兼容索引；创建/重建索引是显式写操作。",
         "- zvec-grep 的其他本地嵌入模型、CUDA 插件和远程 embedding 不随包提供；用户显式选择这些能力时需要目标机可达的下载源或内网 embedding 服务及凭据。受影响的是对应模型/加速/远程 embedding 操作，不影响随包代码模型和 `zg --rg`。",
         "- PR、Issue、Slack、Proof、Riffrec、浏览器 QA、Xcode 模拟器和跨模型评审类功能还需要目标机可达的对应服务或本机工具（例如 `gh` 登录、浏览器 MCP/工具、XcodeBuildMCP）。内网没有这些服务时，受影响的是对应具体操作，不影响其他本地 skills。",
-        "- `git`、项目自身测试命令和编译器按被操作项目需要提供；`cc` 会话会额外把随包 Python、ripgrep 和 zvec-grep 放到 PATH 前部。",
+        "- ssh-mcp 通过本机 OpenSSH 客户端访问用户指定的远程主机；它不随包提供 SSH 凭据、`ssh`/`scp`/`rsync`/`tmux` 可执行文件或目标机网络，这些都来自目标机和用户自己的 SSH 配置。未注册为 MCP 服务器时不会生效；注册以及目标机的网络可达性是使用前提。",
+        "- `git`、项目自身测试命令和编译器按被操作项目需要提供；`cc` 会话会额外把随包 Python、ripgrep、zvec-grep 和 ssh-mcp 放到 PATH 前部。",
     ])
     output_path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
     print(f"guide={output_path} skills={sum(len(v) for v in by_collection.values())}")

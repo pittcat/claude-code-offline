@@ -145,6 +145,29 @@ chmod 644 "$zg_model_cache/model.safetensors" "$zg_model_cache/tokenizer/tokeniz
 cp builder/zg-wrapper.sh "$artifacts/bin/zg"
 chmod 755 "$artifacts/bin/zg"
 
+# ssh-mcp: pure-Python stdio MCP server for SSH. It has no runtime dependencies,
+# so the vendored src/ssh_mcp package runs directly on the bundled Python runtime
+# via a small wrapper; no wheel or venv is needed on the target machine.
+ssh_mcp_archive="$downloads/ssh-mcp-$SSH_MCP_COMMIT.tar.gz"
+fetch_archive "$SSH_MCP_URL" "$SSH_MCP_SHA256" "$ssh_mcp_archive"
+extract_archive "$ssh_mcp_archive" "$src_dir/ssh-mcp"
+[ -f "$src_dir/ssh-mcp/src/ssh_mcp/server.py" ] || cc_die 'ssh-mcp archive lacks src/ssh_mcp/server.py'
+python3 - "$src_dir/ssh-mcp" "$SSH_MCP_VERSION" <<'PY'
+import sys
+from pathlib import Path
+root = Path(sys.argv[1])
+expected = sys.argv[2]
+text = (root / 'src/ssh_mcp/__init__.py').read_text(encoding='utf-8')
+if f'__version__ = "{expected}"' not in text:
+    raise SystemExit(f'ssh-mcp version mismatch: expected {expected}')
+PY
+rm -rf "$artifacts/ssh-mcp" "$artifacts/licenses/ssh-mcp"
+mkdir -p "$artifacts/ssh-mcp" "$artifacts/licenses/ssh-mcp"
+cp -a "$src_dir/ssh-mcp/src/ssh_mcp" "$artifacts/ssh-mcp/ssh_mcp"
+cp "$src_dir/ssh-mcp/LICENSE" "$artifacts/licenses/ssh-mcp/LICENSE"
+cp builder/ssh-mcp-wrapper.sh "$artifacts/bin/ssh-mcp"
+chmod 755 "$artifacts/bin/ssh-mcp"
+
 # Every program in artifacts/bin is exposed as a kit CLI entrypoint at install
 # time (a stable cc-kit-<name> link plus an optional short link). The installed
 # release carries this list so upgrades can garbage-collect links for tools
@@ -198,7 +221,8 @@ python3 - "$index_tmp" "$artifacts/skill-index.json" "$artifacts/component-manif
   "$ZVEC_GREP_VERSION" "$ZVEC_GREP_URL" "$ZVEC_GREP_SHA256" "$ZVEC_GREP_SHA512" \
   "$ZVEC_GREP_MODEL_REFERENCE" "$ZVEC_GREP_MODEL_REPO" "$ZVEC_GREP_MODEL_REVISION" \
   "$ZVEC_GREP_MODEL_SAFETENSORS_URL" "$ZVEC_GREP_MODEL_SAFETENSORS_SHA256" \
-  "$ZVEC_GREP_MODEL_TOKENIZER_URL" "$ZVEC_GREP_MODEL_TOKENIZER_SHA256" <<'PY'
+  "$ZVEC_GREP_MODEL_TOKENIZER_URL" "$ZVEC_GREP_MODEL_TOKENIZER_SHA256" \
+  "$SSH_MCP_VERSION" "$SSH_MCP_COMMIT" "$SSH_MCP_URL" "$SSH_MCP_SHA256" <<'PY'
 import json, sys, time
 from pathlib import Path
 index_tsv, skill_index_out, manifest_out = map(Path, sys.argv[1:4])
@@ -211,7 +235,8 @@ cli_tools = sorted(
  zg_version, zg_url, zg_sha256, zg_sha512,
  zg_model_ref, zg_model_repo, zg_model_rev,
  zg_model_url, zg_model_sha,
- zg_tokenizer_url, zg_tokenizer_sha) = sys.argv[4:]
+ zg_tokenizer_url, zg_tokenizer_sha,
+ ssh_mcp_version, ssh_mcp_commit, ssh_mcp_url, ssh_mcp_sha) = sys.argv[4:]
 skills = []
 for line in index_tsv.read_text(encoding='utf-8').splitlines():
     name, collection, path = line.split('\t')
@@ -281,6 +306,15 @@ components = {
             },
         },
     },
+    'ssh-mcp': {
+        'version': ssh_mcp_version,
+        'commit': ssh_mcp_commit,
+        'source_url': 'https://github.com/slepp/ssh-mcp',
+        'archive_url': ssh_mcp_url,
+        'archive_sha256': ssh_mcp_sha,
+        'license': 'MIT',
+        'entrypoints': ['cc-kit-ssh-mcp', 'ssh-mcp inside cc sessions'],
+    },
 }
 index = {'collections': collections, 'components': components, 'cli_tools': cli_tools, 'skills': skills}
 skill_index_out.write_text(json.dumps(index, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
@@ -301,4 +335,4 @@ kit_version=$(cat VERSION)
 builder/generate-tool-guide.py "$artifacts/skill-index.json" "$artifacts/kit-global-instructions.md" "$kit_version"
 
 skill_count=$(find "$artifacts/skills" -mindepth 1 -maxdepth 1 -type d | wc -l)
-printf 'bundled-tools=%s skills=%s ripgrep=%s zvec-grep=%s\n' "$artifacts" "$skill_count" "$rg_version_out" "$zg_version_out"
+printf 'bundled-tools=%s skills=%s ripgrep=%s zvec-grep=%s ssh-mcp=%s\n' "$artifacts" "$skill_count" "$rg_version_out" "$zg_version_out" "$SSH_MCP_VERSION"

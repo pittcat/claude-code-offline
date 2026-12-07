@@ -1,6 +1,6 @@
 # 项目组件清单
 
-当前 kit 版本为 `1.5.0`。通过本项目打包流程添加的扩展 skill 和 CLI 共 **48 项**（46 个 skill + 2 个 CLI）。Claude Code、适配器及基础运行时的版本见 `builder/pins.env`；构建事实以包内 `vendor/bundled-tools/component-manifest.json` 为准。本清单已按 v1.5.0 最终包和 `docs/VERIFICATION-RESULTS.md` 的验证记录同步。
+当前 kit 版本为 `1.6.0`。通过本项目打包流程添加的扩展 skill 和 CLI 共 **49 项**（46 个 skill + 3 个 CLI）。Claude Code、适配器及基础运行时的版本见 `builder/pins.env`；构建事实以包内 `vendor/bundled-tools/component-manifest.json` 为准。本清单已按 v1.6.0 最终包和 `docs/VERIFICATION-RESULTS.md` 的验证记录同步。
 
 ## Skill 包分组
 
@@ -15,6 +15,7 @@
 | --- | --- | --- | --- | --- |
 | CLI | `ripgrep` | 16.0.0 | https://github.com/BurntSushi/ripgrep | `cc-kit-rg`；`cc` 会话内优先使用随包 `rg`；无冲突时也提供 `rg` 链接 |
 | CLI | `zvec-grep`（含首次运行嵌入模型 `minishlab/potion-code-16M-v2` revision `e9d2a44ca6a05ac6685f3b23709ea57eb7352d5b`） | 0.3.1 | https://github.com/zvec-ai/zvec-grep | `cc-kit-zg`；`cc` 会话内优先使用随包 `zg`；无冲突时也提供 `zg` 链接 |
+| CLI | `ssh-mcp` | 0.2.0 / commit `37381ddc68a941b62ed8557dcbb5644dc3b6c5fd` | https://github.com/slepp/ssh-mcp | `cc-kit-ssh-mcp`；注册为 MCP 服务器（`claude mcp add ssh-mcp -- cc-kit-ssh-mcp`）；无冲突时也提供 `ssh-mcp` 链接 |
 | skill | `ce-babysit-pr` | 3.39.0 / commit `bea80fcea450cae35de947d0e35494c80a62d81d` | https://github.com/EveryInc/compound-engineering-plugin | Claude 配置目录 `skills/ce-babysit-pr/`；调用 `/ce-babysit-pr` |
 | skill | `ce-bakeoff` | 3.39.0 / commit `bea80fcea450cae35de947d0e35494c80a62d81d` | https://github.com/EveryInc/compound-engineering-plugin | Claude 配置目录 `skills/ce-bakeoff/`；调用 `/ce-bakeoff` |
 | skill | `ce-brainstorm` | 3.39.0 / commit `bea80fcea450cae35de947d0e35494c80a62d81d` | https://github.com/EveryInc/compound-engineering-plugin | Claude 配置目录 `skills/ce-brainstorm/`；调用 `/ce-brainstorm` |

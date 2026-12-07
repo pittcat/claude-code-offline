@@ -37,10 +37,12 @@ cp installer/cc.sh "$stage/bin/cc"
 # creating and garbage-collecting command-directory links.
 cp -a "$bundled_tools/bin/." "$stage/bin/"
 chmod 755 "$stage/bin/"*
-mkdir -p "$stage/vendor/bundled-tools" "$stage/vendor/zvec-grep"
+mkdir -p "$stage/vendor/bundled-tools" "$stage/vendor/zvec-grep" "$stage/vendor/ssh-mcp"
 cp -a "$bundled_tools/skills" "$stage/vendor/bundled-tools/skills"
 cp "$bundled_tools/skill-manifest.txt" "$bundled_tools/skill-index.json" "$bundled_tools/component-manifest.json" "$bundled_tools/kit-global-instructions.md" "$bundled_tools/cli-tools.txt" "$stage/vendor/bundled-tools/"
 cp -a "$bundled_tools/zvec-grep/." "$stage/vendor/zvec-grep/"
+cp -a "$bundled_tools/ssh-mcp/." "$stage/vendor/ssh-mcp/"
+find "$stage/vendor/ssh-mcp" -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
 cp -a "$python_root" "$stage/runtime/python"
 cp "$wheelhouse"/*.whl "$stage/runtime/"
 mkdir -p "$stage/runtime/wheelhouse"

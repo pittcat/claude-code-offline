@@ -1,3 +1,25 @@
+# 验证结果（2026-12-07，v1.6.0 新增 ssh-mcp MCP 服务器）
+
+## 发布产物
+
+- `dist/cc-offline-kit-linux-x86_64-v1.6.0.tar.gz`：459MiB，SHA256 `d7bb06787777e6b05b7900717b5f40d74154020b9a7174ba969febdfd98f96bd`（`sha256sum -c` 通过）。
+- 解压到空目录后在包根执行 `bash scripts/checksum.sh verify .`：退出码 0。包内 `vendor/bundled-tools/cli-tools.txt` 内容为 `rg`/`ssh-mcp`/`zg`，与 `bin/` 实际 CLI 一致；`component-manifest.json` 含 `ssh-mcp`（0.2.0 / commit `37381dd`）与 46 个 skills 记录；`vendor/ssh-mcp/ssh_mcp/` 为纯 Python 源码且无 `__pycache__`；`LICENSES/bundled-tools/ssh-mcp/LICENSE` 随附。
+
+## v1.6.0 变更与已通过项
+
+变更：新增 `ssh-mcp` CLI（纯 Python stdio MCP 服务器，slepp/ssh-mcp 0.2.0，固定 commit `37381ddc68a941b62ed8557dcbb5644dc3b6c5fd`，含 v0.2.0 之后的 OpenAI tool-schema 兼容修复）。上游无 release 资产，构建侧从 codeload 固定 commit 源归档取回并校验 SHA256，将 `src/ssh_mcp` 纯源码 vendored 到 `vendor/ssh-mcp/`，用 `bin/ssh-mcp` 包装脚本以随包 Python 3.12 运行（`PYTHONDONTWRITEBYTECODE=1`）。安装/升级按 `cli-tools.txt` 自动创建 `cc-kit-ssh-mcp` 与无冲突短链接 `ssh-mcp`；全局指引新增注册方式（`claude mcp add ssh-mcp -- cc-kit-ssh-mcp`）与运行边界。组件总数 46 skills + 3 CLI。VERSION 与 COMPONENTS.md 统一推进到 1.6.0。
+
+- 构建步骤通过：`builder/fetch-bundled-tools.sh`（46 skills，`ssh-mcp=0.2.0`）、`builder/verify-artifacts.sh`（新增 ssh-mcp stdio 冒烟：`initialize` 返回 `serverInfo {"name":"ssh-mcp","version":"0.2.0"}`，`tools/list` 返回 17 个工具：8 个执行/文件工具 + 6 个会话工具 + 3 个端口转发工具）、`builder/package.sh --force`（manifest 5847 文件）。
+- `tests/test-bundled-tools.sh` 通过，新增 `cc-kit-ssh-mcp` 入口、MCP 握手 17 工具、短链接与 CLAUDE.md 指引断言，卸载回收 `cc-kit-ssh-mcp`。
+- `tests/test-offline-install.sh`、`tests/test-upgrade-lifecycle.sh`、`tests/test-builder.sh`、`tests/test-offline.sh` 通过。
+- 交付级验收通过：`sha256sum -c` 通过；解压后 `scripts/checksum.sh verify .` 通过；失效代理/无效端点下从 tar 包全新安装，`cc-kit-ssh-mcp`/`ssh-mcp` 链接创建，从独立目录完成 MCP 握手 17 工具；全局 CLAUDE.md 区段同步一次、用户原文保留。
+
+## 未验证/边界
+
+- 断网验收沿用失效代理/无效端点测试，未在真正无路由的网络命名空间或虚拟机中复测，按任务规则标为未验证。
+- 未使用真实远程主机执行 `ssh_exec` 等端到端 SSH 操作（本机无可用目标）；已验证服务器启动、初始化协商与 17 个工具 schema 注册。真实 SSH/`rsync`/`tmux` 依赖目标机与本机 OpenSSH，属于目标机配置，不在包内。
+- 本组件为纯 Python（3.10+），随包 Python 3.12.16 满足要求；Ubuntu 20.04/glibc 2.31 实机复测依旧未做。
+
 # 验证结果（2026-11-30，v1.5.0 CLI 入口生命周期 declarative 化）
 
 ## 发布产物

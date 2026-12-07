@@ -11,7 +11,8 @@ requirements="adapter/requirements-lock.txt"
 bundled_tools="build/bundled-tools/artifacts"
 zg_model_cache="$bundled_tools/zvec-grep/model-cache/model2vec/$ZVEC_GREP_MODEL_CACHE_DIR/$ZVEC_GREP_MODEL_REVISION"
 for path in "$claude" "$python_bin" "$wheelhouse" "$requirements" \
-    "$bundled_tools/bin/rg" "$bundled_tools/bin/zg" "$bundled_tools/zvec-grep/bin/zg" \
+    "$bundled_tools/bin/rg" "$bundled_tools/bin/zg" "$bundled_tools/bin/ssh-mcp" \
+    "$bundled_tools/zvec-grep/bin/zg" "$bundled_tools/ssh-mcp/ssh_mcp/server.py" \
     "$zg_model_cache/model.safetensors" "$zg_model_cache/tokenizer/tokenizer.json" \
     "$bundled_tools/skill-manifest.txt" "$bundled_tools/kit-global-instructions.md"; do
     [ -e "$path" ] || cc_die "missing artifact: $path"
@@ -25,6 +26,18 @@ printf 'ripgrep: %s\n' "$rg_version"
 zg_version=$("$bundled_tools/zvec-grep/bin/zg" --version 2>&1 | head -n1)
 [ "$zg_version" = "$ZVEC_GREP_VERSION" ] || cc_die "zvec-grep version mismatch: $zg_version"
 printf 'zvec-grep: %s\n' "$zg_version"
+
+# ssh-mcp is pure Python; smoke-test the vendored package on the bundled runtime
+# the same way the wrapper will launch it (PYTHONPATH + python3 -m ssh_mcp).
+ssh_mcp_out=$(printf '%s\n' \
+  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"verify","version":"0"}}}' \
+  '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' |
+  PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$bundled_tools/ssh-mcp" "$python_bin" -m ssh_mcp 2>/dev/null)
+printf '%s' "$ssh_mcp_out" | grep -q '"serverInfo":{"name":"ssh-mcp","version":"'"$SSH_MCP_VERSION"'"}' \
+  || cc_die 'ssh-mcp initialize smoke test failed'
+ssh_mcp_tools=$(printf '%s' "$ssh_mcp_out" | grep -o '"name":"ssh_[a-z_]*"' | sort -u | wc -l | tr -d ' ')
+[ "$ssh_mcp_tools" -eq 17 ] || cc_die "ssh-mcp expected 17 tools, got $ssh_mcp_tools"
+printf 'ssh-mcp: %s (%s tools)\n' "$SSH_MCP_VERSION" "$ssh_mcp_tools"
 
 # cli-tools.txt is the installer's source of truth for CLI entrypoint links; it
 # must list exactly the programs shipped in the bundled-tools bin directory.

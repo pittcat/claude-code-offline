@@ -35,6 +35,20 @@ zg_version=$(cd /tmp && "$CC_OFFLINE_BIN_DIR/cc-kit-zg" --version | head -n1)
 if [ -L "$CC_OFFLINE_BIN_DIR/zg" ]; then
   (cd /tmp && "$CC_OFFLINE_BIN_DIR/zg" --version | head -n1 | grep -qx '0.3.1')
 fi
+[ -x "$CC_OFFLINE_BIN_DIR/cc-kit-ssh-mcp" ]
+ssh_mcp_out=$(
+  printf '%s\n' \
+    '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"0"}}}' \
+    '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' |
+    (cd /tmp && "$CC_OFFLINE_BIN_DIR/cc-kit-ssh-mcp")
+)
+printf '%s' "$ssh_mcp_out" | grep -q '"serverInfo":{"name":"ssh-mcp","version":"0.2.0"}'
+ssh_mcp_tools=$(printf '%s' "$ssh_mcp_out" | grep -o '"name":"ssh_[a-z_]*"' | sort -u | wc -l | tr -d ' ')
+[ "$ssh_mcp_tools" = 17 ]
+if [ -L "$CC_OFFLINE_BIN_DIR/ssh-mcp" ]; then
+  printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"t","version":"0"}}}' |
+    (cd /tmp && "$CC_OFFLINE_BIN_DIR/ssh-mcp") | grep -q '"name":"ssh-mcp"'
+fi
 model_file="$CC_OFFLINE_CONFIG_HOME/zvec-grep-model-cache/model2vec/minishlab--potion-code-16M-v2/e9d2a44ca6a05ac6685f3b23709ea57eb7352d5b/model.safetensors"
 tokenizer_file="$CC_OFFLINE_CONFIG_HOME/zvec-grep-model-cache/model2vec/minishlab--potion-code-16M-v2/e9d2a44ca6a05ac6685f3b23709ea57eb7352d5b/tokenizer/tokenizer.json"
 [ -f "$model_file" ]
@@ -68,6 +82,7 @@ grep -q '/ce-plan' "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md"
 grep -q '/html-prototype' "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md"
 grep -q 'cc-kit-rg' "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md"
 grep -q 'cc-kit-zg' "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md"
+grep -q 'cc-kit-ssh-mcp' "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md"
 grep -q 'Code Search Strategy' "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md"
 grep -q 'zg discovers, rg verifies, source code proves' "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md"
 
@@ -104,6 +119,7 @@ grep -q 'user-owned html skill' "$conflict_tmp/config/skills/html/SKILL.md"
 [ ! -e "$CC_OFFLINE_BIN_DIR/cc" ]
 [ ! -e "$CC_OFFLINE_BIN_DIR/cc-kit-rg" ]
 [ ! -e "$CC_OFFLINE_BIN_DIR/cc-kit-zg" ]
+[ ! -e "$CC_OFFLINE_BIN_DIR/cc-kit-ssh-mcp" ]
 [ ! -d "$CC_OFFLINE_CONFIG_HOME/skills/ce-plan" ]
 [ "$(grep -c 'BEGIN CC-OFFLINE-KIT-TOOLS' "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md")" = 0 ]
 [ "$(grep -c 'KEEP-THIS-USER-LINE-7f3a91' "$CC_OFFLINE_CONFIG_HOME/CLAUDE.md")" = 1 ]
